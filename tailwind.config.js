@@ -24,12 +24,6 @@ export default {
           muted: '#8A94A1',
         },
       },
-      fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-      },
-      boxShadow: {
-        pop: '0 8px 24px -6px rgba(20,30,41,0.18), 0 2px 6px rgba(20,30,41,0.06)',
-      },
     },
   },
   plugins: [],
