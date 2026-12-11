@@ -2,8 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Barra de rolagem bonitinha */
-::-webkit-scrollbar { width: 6px; height: 6px; }
+@layer base {
+  html, body { @apply font-sans text-lumes-navy antialiased; }
+  :focus-visible { outline: 2px solid #00A3AD; outline-offset: 2px; }
+}
+
+::selection { background: rgba(0, 163, 173, 0.18); }
+
+/* Barra de rolagem discreta */
+::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+::-webkit-scrollbar-thumb { background: #D5DAE0; border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #AEB6C0; background-clip: padding-box; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
