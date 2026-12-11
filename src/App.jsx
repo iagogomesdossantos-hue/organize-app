@@ -76,6 +76,9 @@ const Check = (props) => <IconBase {...props}><polyline points="20 6 9 17 4 12">
 const History = (props) => <IconBase {...props}><path d="M3 3v5h5"></path><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path></IconBase>;
 const RotateCcw = (props) => <IconBase {...props}><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></IconBase>;
 const CornerDownRight = (props) => <IconBase {...props}><polyline points="15 10 20 15 15 20"></polyline><path d="M4 4v7a4 4 0 0 0 4 4h12"></path></IconBase>;
+const TableIcon = (props) => <IconBase {...props}><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line></IconBase>;
+const PanelLeft = (props) => <IconBase {...props}><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></IconBase>;
+const Heading = (props) => <IconBase {...props}><path d="M6 4v16"></path><path d="M18 4v16"></path><path d="M6 12h12"></path></IconBase>;
 const Eraser = (props) => <IconBase {...props}><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path><path d="M22 21H7"></path><path d="m5 11 9 9"></path></IconBase>;
 
 // ==============================================
@@ -120,17 +123,6 @@ const priorityConfig = {
 
 const priorityOrder = { 'urgent': 1, 'high': 2, 'medium': 3, 'low': 4 };
 
-const kanbanColors = {
-  'ideas': 'bg-yellow-50 border-yellow-200',
-  'backlog': 'bg-gray-50 border-gray-200',
-  'production': 'bg-blue-50 border-blue-200',
-  'review': 'bg-indigo-50 border-indigo-200',
-  'approve_copy': 'bg-orange-50 border-orange-200',
-  'approve_art': 'bg-pink-50 border-pink-200',
-  'approved': 'bg-teal-50 border-teal-200',
-  'posted': 'bg-green-100 border-green-300'
-};
-
 const rangeColors = {
   'ideas': 'bg-yellow-200 text-yellow-900',
   'backlog': 'bg-gray-200 text-gray-900',
@@ -140,6 +132,17 @@ const rangeColors = {
   'approve_art': 'bg-pink-200 text-pink-900',
   'approved': 'bg-teal-200 text-teal-900',
   'posted': 'bg-green-200 text-green-900'
+};
+
+const statusPill = {
+  'ideas': 'bg-amber-100 text-amber-800',
+  'backlog': 'bg-slate-200 text-slate-700',
+  'production': 'bg-sky-100 text-sky-800',
+  'review': 'bg-indigo-100 text-indigo-800',
+  'approve_copy': 'bg-orange-100 text-orange-800',
+  'approve_art': 'bg-pink-100 text-pink-800',
+  'approved': 'bg-[#00A3AD]/15 text-[#007A82]',
+  'posted': 'bg-[#46B594]/20 text-[#2B7A62]'
 };
 
 const statusLabels = {
@@ -195,8 +198,8 @@ const safeString = (data) => {
 
 // --- 3. COMPONENTES UI BÁSICOS (ATOMS) ---
 
-const HubLumesLogo = () => (
-  <svg viewBox="0 0 68.61 49.02" fill="currentColor" className="w-8 h-auto" xmlns="http://www.w3.org/2000/svg">
+const HubLumesLogo = ({ className = "w-8 h-auto" }) => (
+  <svg viewBox="0 0 68.61 49.02" fill="currentColor" className={className} aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <g>
       <polygon points="9.76 0 0 0 0 49.02 49.11 49.02 49.11 39.22 9.76 39.22 9.76 0"/>
       <polygon points="58.85 0 58.85 48.98 68.61 49.02 68.61 0 58.85 0"/>
@@ -207,14 +210,14 @@ const HubLumesLogo = () => (
 
 const Button = ({ children, onClick, variant = 'primary', className = '', icon: Icon, disabled, loading }) => {
   const variants = {
-    primary: "bg-[#46B594] text-white hover:bg-[#3aa080] shadow-sm",
-    secondary: "bg-white text-[#141E29] border border-[#141E29]/20 hover:bg-[#f2f2f2]",
-    ghost: "bg-transparent text-[#141E29]/70 hover:bg-[#f2f2f2]",
+    primary: "bg-lumes-teal text-white hover:bg-lumes-tealDark",
+    secondary: "bg-white text-lumes-navy border border-surface-line hover:bg-surface-hover",
+    ghost: "bg-transparent text-lumes-navy/70 hover:bg-surface-hover",
     danger: "bg-red-50 text-red-600 hover:bg-red-100 border border-red-200",
     ai: "bg-[#00A3AD] text-white hover:bg-[#008c96]"
   };
   return (
-    <button onClick={onClick} disabled={disabled || loading} className={`flex items-center justify-center px-3 py-2 rounded-lg text-sm font-medium transition-all focus:outline-none disabled:opacity-50 ${variants[variant]} ${className}`}>
+    <button onClick={onClick} disabled={disabled || loading} className={`flex items-center justify-center h-8 px-3 rounded-md text-[13px] font-semibold transition-colors disabled:opacity-50 ${variants[variant]} ${className}`}>
       {loading ? <Loader2 size={16} className="animate-spin mr-2" /> : (Icon && <Icon size={16} className={children ? "mr-2" : ""} />)}
       {children}
     </button>
@@ -225,10 +228,10 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md', zIndex = 'z-50' 
   if (!isOpen) return null;
   const sizeClasses = size === 'lg' ? 'max-w-4xl' : 'max-w-md';
   return (
-    <div className={`fixed inset-0 bg-[#141E29]/40 backdrop-blur-sm ${zIndex} flex items-center justify-center p-4 animate-in fade-in duration-200 overflow-y-auto`}>
-      <div className={`bg-white rounded-xl shadow-2xl w-full ${sizeClasses} flex flex-col my-8 relative max-h-[90vh]`}>
-        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-white rounded-t-xl sticky top-0 z-20">
-          <h3 className="font-semibold text-lg text-[#141E29] truncate pr-4">{title}</h3>
+    <div className={`fixed inset-0 bg-lumes-navy/30 ${zIndex} flex items-center justify-center p-4 overflow-y-auto`}>
+      <div role="dialog" aria-modal="true" className={`bg-white rounded-xl shadow-pop border border-surface-line w-full ${sizeClasses} flex flex-col my-8 relative max-h-[90vh]`}>
+        <div className="px-5 py-3 border-b border-surface-line flex justify-between items-center bg-white rounded-t-xl sticky top-0 z-20 min-h-[52px]">
+          <h3 className="font-semibold text-[15px] text-lumes-navy truncate pr-4">{title}</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-[#141E29] p-1 hover:bg-gray-100 rounded-full transition-colors"><X size={20} /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-0 bg-white custom-scrollbar relative">
@@ -303,16 +306,6 @@ const TaskCard = ({ task, onClick, onDragStart }) => {
   const textPreview = safeString(task.script) || safeString(task.caption);
   const hasImage = Array.isArray(task.script) && task.script.some(b => b.type === 'image');
   
-  const statusColorClass = {
-     'ideas': 'border-l-yellow-400', 'backlog': 'border-l-gray-400', 'production': 'border-l-blue-400',
-     'review': 'border-l-indigo-400', 'approve_copy': 'border-l-orange-400', 'approve_art': 'border-l-pink-400',
-     'approved': 'border-l-teal-400', 'posted': 'border-l-green-500'
-  }[task.status] || 'border-l-gray-200';
-
-  const typeBgClass = {
-      'reels': 'bg-pink-50', 'carousel': 'bg-purple-50', 'story': 'bg-orange-50', 'default': 'bg-white'
-  }[task.contentType] || 'bg-white';
-
   if (task.desc !== undefined) { 
     return (
       <div draggable onDragStart={e => onDragStart(e, task.id)} onClick={onClick} className={`bg-white p-3 rounded-xl shadow-sm border hover:shadow-md transition-all cursor-grab group flex items-center gap-3 ${task.isDone ? 'border-[#46B594]/50 bg-[#46B594]/10 opacity-70' : 'border-gray-200'}`}>
@@ -323,20 +316,17 @@ const TaskCard = ({ task, onClick, onDragStart }) => {
   }
 
   return (
-    <div draggable onDragStart={e => onDragStart(e, task.id)} onClick={onClick} className={`${typeBgClass} p-3 rounded-xl shadow-sm border border-gray-200 border-l-4 ${statusColorClass} hover:shadow-md transition-all cursor-grab active:cursor-grabbing group min-h-[100px] flex flex-col justify-between`}>
-      <div className="flex justify-between mb-2">
-        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 bg-white/80 border-gray-200 text-gray-600`}><Icon size={10}/> {type.label}</span>
-        {task.date && <span className="text-[10px] text-gray-500 bg-white/80 px-1.5 rounded flex items-center gap-1"><Calendar size={10}/> {formatDate(task.date)}</span>}
+    <div draggable onDragStart={e => onDragStart(e, task.id)} onClick={onClick} className="bg-white px-3 py-2.5 rounded-lg border border-surface-line hover:border-[#00A3AD]/40 hover:bg-[#FBFCFD] transition-colors cursor-pointer active:cursor-grabbing flex flex-col gap-2">
+      <div className="text-[13px] font-semibold text-lumes-navy leading-snug line-clamp-3">
+         {task.icon && <span className="mr-1">{task.icon}</span>}{safeString(task.title) || <span className="text-surface-muted font-normal">Sem título</span>}
       </div>
-      <div className="text-sm font-bold text-[#141E29] leading-tight mb-2 line-clamp-3">
-         {task.icon && <span className="mr-1 text-lg">{task.icon}</span>}{safeString(task.title)}
-      </div>
-      <div className="flex justify-between items-center pt-2 border-t border-gray-200/50 mt-auto">
-        <div className="flex items-center gap-2">
-            {task.assignee ? <div className="w-6 h-6 rounded-full bg-[#141E29] text-white text-[10px] flex items-center justify-center font-bold" title={task.assignee}>{task.assignee[0].toUpperCase()}</div> : <div className="w-6 h-6 rounded-full border border-dashed border-gray-400 flex items-center justify-center text-gray-400"><User size={12}/></div>}
-            <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wide">{statusLabels[task.status]}</span>
-        </div>
-        <div className="flex gap-1 text-gray-400">{hasImage && <ImageIcon size={14} className="text-[#00A3AD]"/>}{textPreview && <FileText size={14}/>}</div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded flex items-center gap-1 border ${type.color}`}><Icon size={11}/> {type.label}</span>
+        {task.date && <span className="text-[11px] text-surface-muted flex items-center gap-1"><Calendar size={11}/> {formatDate(task.date)}{task.endDate && task.endDate !== task.date ? ` – ${formatDate(task.endDate)}` : ''}</span>}
+        <span className="ml-auto flex items-center gap-1.5 text-surface-muted">
+          {hasImage && <ImageIcon size={13} className="text-lumes-teal"/>}{textPreview && <FileText size={13}/>}
+          {task.assignee && <span className="w-5 h-5 rounded-full bg-lumes-navy text-white text-[10px] flex items-center justify-center font-bold" title={task.assignee}>{task.assignee[0].toUpperCase()}</span>}
+        </span>
       </div>
     </div>
   );
@@ -389,15 +379,44 @@ const NotionBlock = ({ block, onUpdate, onDelete }) => {
   );
 };
 
+const slashOptions = [
+  { type: 'text', label: 'Texto', hint: 'Parágrafo simples', icon: Type },
+  { type: 'h1', label: 'Título', hint: 'Cabeçalho de seção', icon: Heading },
+  { type: 'list', label: 'Lista', hint: 'Lista com marcadores', icon: List },
+  { type: 'toggle', label: 'Sanfona', hint: 'Seção que abre e fecha', icon: ChevronRight },
+  { type: 'embed', label: 'Link ou embed', hint: 'Instagram ou link externo', icon: LinkIcon },
+];
+
+const SlashMenu = ({ activeIndex, onPick }) => (
+  <div role="listbox" aria-label="Inserir bloco" className="absolute left-6 top-full mt-1 z-50 w-64 bg-white border border-surface-line rounded-lg shadow-pop py-1">
+    <div className="px-3 pt-1 pb-1.5 text-[12px] text-surface-muted">Inserir bloco</div>
+    {slashOptions.map((o, i) => (
+      <button key={o.type} role="option" aria-selected={i === activeIndex} onMouseDown={(e) => { e.preventDefault(); onPick(o.type); }}
+        className={`w-full flex items-center gap-3 px-3 py-1.5 text-left ${i === activeIndex ? 'bg-surface-hover' : 'hover:bg-surface-hover'}`}>
+        <span className="w-8 h-8 rounded-md border border-surface-line bg-white flex items-center justify-center text-lumes-navy"><o.icon size={16}/></span>
+        <span><span className="block text-[13px] font-semibold text-lumes-navy">{o.label}</span><span className="block text-[12px] text-surface-muted">{o.hint}</span></span>
+      </button>
+    ))}
+  </div>
+);
+
 const EditableBlock = ({ block, updateBlock, addBlock, removeBlock, index, onSelectText }) => {
   const contentRef = useRef(null);
   const [showSuggestionMenu, setShowSuggestionMenu] = useState(null);
+  const [slash, setSlash] = useState(null); // índice ativo do menu "/"
+  const pickSlash = (type) => { setSlash(null); updateBlock(index, { type, content: '', ...(type === 'toggle' ? { isOpen: true, summary: '' } : {}), ...(type === 'embed' ? { url: '' } : {}) }); };
 
   useEffect(() => { if (contentRef.current && contentRef.current.innerHTML !== block.content) { contentRef.current.innerHTML = block.content; } }, [block.content, block.isOpen]);
-  const handleInput = (e) => { updateBlock(index, 'content', e.currentTarget.innerHTML); };
+  const handleInput = (e) => { const text = e.currentTarget.textContent; setSlash(block.type !== 'toggle' && text === '/' ? 0 : null); updateBlock(index, 'content', e.currentTarget.innerHTML); };
   const handleMouseUp = () => { const selection = window.getSelection(); if (!selection.isCollapsed && contentRef.current.contains(selection.anchorNode)) { const range = selection.getRangeAt(0); const rect = range.getBoundingClientRect(); onSelectText(rect, selection, index); } };
   
   const handleKeyDown = (e) => { 
+      if (slash !== null) {
+          if (e.key === 'ArrowDown') { e.preventDefault(); setSlash((slash + 1) % slashOptions.length); return; }
+          if (e.key === 'ArrowUp') { e.preventDefault(); setSlash((slash - 1 + slashOptions.length) % slashOptions.length); return; }
+          if (e.key === 'Enter') { e.preventDefault(); pickSlash(slashOptions[slash].type); return; }
+          if (e.key === 'Escape') { e.preventDefault(); setSlash(null); return; }
+      }
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addBlock('text', '', index + 1); } 
       
       // Backspace handling removed for simplicity here, relying on menu button or delete
@@ -437,8 +456,8 @@ const EditableBlock = ({ block, updateBlock, addBlock, removeBlock, index, onSel
   };
 
   const Tag = block.type === 'h1' ? 'h1' : 'div';
-  const baseClasses = "flex-1 outline-none min-h-[24px] empty:before:content-[attr(placeholder)] empty:before:text-gray-300 cursor-text";
-  const typeClasses = block.type === 'h1' ? 'text-3xl font-bold text-[#141E29] mb-4 mt-6' : 'text-base text-gray-800 leading-relaxed mb-2';
+  const baseClasses = "flex-1 outline-none min-h-[24px] focus:empty:before:content-[attr(placeholder)] empty:before:text-gray-300 cursor-text";
+  const typeClasses = block.type === 'h1' ? 'text-2xl font-extrabold tracking-tight text-lumes-navy mb-2 mt-6' : 'text-[15px] text-lumes-navy/90 leading-7 mb-1';
 
   if (block.type === 'toggle') {
     return (
@@ -507,7 +526,8 @@ const EditableBlock = ({ block, updateBlock, addBlock, removeBlock, index, onSel
     <div className="group flex items-start gap-2 relative pl-6">
        <div className="absolute left-0 top-1 opacity-0 group-hover:opacity-100 text-gray-300 cursor-grab hover:text-gray-600 p-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="9" cy="12" r="1" /><circle cx="9" cy="5" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="19" r="1" /></svg></div>
        {block.type === 'list' && <div className="mt-2 w-1.5 h-1.5 rounded-full bg-[#141E29] flex-shrink-0 mr-2" />}
-       <Tag ref={contentRef} contentEditable suppressContentEditableWarning className={`${baseClasses} ${typeClasses}`} onInput={handleInput} onKeyDown={handleKeyDown} onMouseUp={handleMouseUp} onPaste={handlePaste} onClick={handleClick} />
+       <Tag ref={contentRef} contentEditable suppressContentEditableWarning placeholder={block.type === 'h1' ? 'Título' : "Digite '/' para inserir blocos"} className={`${baseClasses} ${typeClasses}`} onInput={handleInput} onKeyDown={handleKeyDown} onMouseUp={handleMouseUp} onPaste={handlePaste} onClick={handleClick} onBlur={() => setSlash(null)} />
+       {slash !== null && <SlashMenu activeIndex={slash} onPick={pickSlash} />}
        
        {/* Renderiza o menu de sugestão também para blocos normais (fora do toggle) */}
        {showSuggestionMenu && (
@@ -566,8 +586,8 @@ const NotionEditor = ({ blocks, onChange, onAddComment, assignees = [] }) => {
       
       {blocks.map((b, i) => <EditableBlock key={b.id} index={i} block={b} updateBlock={updateBlock} addBlock={addBlock} removeBlock={removeBlock} onSelectText={handleTextSelect} />)}
       
-      <div className="h-24 cursor-text group flex items-center text-gray-300 hover:text-gray-400 text-sm mt-4" onClick={() => addBlock('text')}><Plus size={16} className="mr-2"/> Clique para adicionar texto ou arraste uma imagem...</div>
-      <div className="fixed bottom-20 left-0 right-0 flex justify-center z-40 pointer-events-none"><div className="bg-white border border-gray-200 shadow-lg rounded-full px-4 py-2 flex gap-2 pointer-events-auto"><button onClick={() => addBlock('text')} className="p-2 hover:bg-gray-100 rounded-full text-gray-600"><Type size={16}/></button><button onClick={() => addBlock('h1')} className="p-2 hover:bg-gray-100 rounded-full text-gray-600"><Target size={16}/></button><button onClick={() => addBlock('list')} className="p-2 hover:bg-gray-100 rounded-full text-gray-600"><List size={16}/></button><button onClick={() => addBlock('toggle')} className="p-2 hover:bg-gray-100 rounded-full text-gray-600" title="Sanfona/Toggle"><ChevronRight size={16}/></button><button onClick={() => addBlock('embed')} className="p-2 hover:bg-gray-100 rounded-full text-gray-600" title="Link/Embed"><LinkIcon size={16}/></button><label className="p-2 hover:bg-gray-100 rounded-full text-gray-600 cursor-pointer"><ImageIcon size={16}/><input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files[0]; if(f) { const r = new FileReader(); r.onloadend = () => addBlock('image', r.result); r.readAsDataURL(f); } }}/></label></div></div>
+      <div className="h-24 cursor-text group flex items-center text-surface-muted/70 hover:text-surface-muted text-[14px] mt-4" onClick={() => addBlock('text')}><Plus size={16} className="mr-2"/> Clique para escrever, digite “/” para blocos ou arraste uma imagem</div>
+      <div className="fixed bottom-20 left-0 right-0 flex justify-center z-40 pointer-events-none"><div className="bg-white border border-surface-line shadow-pop rounded-lg px-1.5 py-1 flex gap-0.5 pointer-events-auto"><button onClick={() => addBlock('text')} className="p-2 hover:bg-gray-100 rounded-full text-gray-600"><Type size={16}/></button><button onClick={() => addBlock('h1')} className="p-2 hover:bg-gray-100 rounded-full text-gray-600" title="Título"><Heading size={16}/></button><button onClick={() => addBlock('list')} className="p-2 hover:bg-gray-100 rounded-full text-gray-600"><List size={16}/></button><button onClick={() => addBlock('toggle')} className="p-2 hover:bg-gray-100 rounded-full text-gray-600" title="Sanfona/Toggle"><ChevronRight size={16}/></button><button onClick={() => addBlock('embed')} className="p-2 hover:bg-gray-100 rounded-full text-gray-600" title="Link/Embed"><LinkIcon size={16}/></button><label className="p-2 hover:bg-gray-100 rounded-full text-gray-600 cursor-pointer"><ImageIcon size={16}/><input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files[0]; if(f) { const r = new FileReader(); r.onloadend = () => addBlock('image', r.result); r.readAsDataURL(f); } }}/></label></div></div>
     </div>
   );
 };
@@ -727,26 +747,81 @@ const RoutineColumn = ({ day, tasks, onEdit, onNew, onDrop, onToggleCheck }) => 
   );
 };
 
+const kanbanColumns = Object.keys(statusLabels).map(id => ({ id, label: statusLabels[id] }));
+
 const KanbanBoard = ({ tasks, onEdit, onNew, onDrop }) => {
-  const cols = [
-    { id: 'ideas', label: 'Ideias' }, { id: 'backlog', label: 'Backlog' }, { id: 'production', label: 'Em Produção' },
-    { id: 'review', label: 'Revisão' }, { id: 'approve_copy', label: 'Aprovação Copy' }, { id: 'approve_art', label: 'Aprovação Arte' },
-    { id: 'approved', label: 'Aprovado' }, { id: 'posted', label: 'Postado' }
+  const [dragOver, setDragOver] = useState(null);
+  return (
+    <div className="flex h-full gap-3 items-start pb-4">
+      {kanbanColumns.map(col => {
+        const colTasks = tasks.filter(t => t.status === col.id);
+        return (
+          <div key={col.id}
+               className={`w-[272px] flex-shrink-0 flex flex-col max-h-full rounded-lg transition-colors ${dragOver === col.id ? 'bg-[#00A3AD]/[0.06]' : ''}`}
+               onDragOver={e => { e.preventDefault(); setDragOver(col.id); }}
+               onDragLeave={() => setDragOver(null)}
+               onDrop={e => { setDragOver(null); onDrop(e, 'status', col.id); }}>
+            <div className="px-1 py-2 flex justify-between items-center group/col">
+              <div className="flex items-center gap-2">
+                <span className={`px-2 py-0.5 rounded text-[12px] font-semibold ${statusPill[col.id]}`}>{col.label}</span>
+                <span className="text-surface-muted text-xs tabular-nums">{colTasks.length}</span>
+              </div>
+              <button onClick={() => onNew(null, { status: col.id })} aria-label={`Novo card em ${col.label}`} className="p-1 rounded text-surface-muted hover:text-lumes-navy hover:bg-surface-hover opacity-0 group-hover/col:opacity-100 focus:opacity-100"><Plus size={15}/></button>
+            </div>
+            <div className="flex-1 overflow-y-auto space-y-2 custom-scrollbar px-0.5">
+              {colTasks.map(t => <TaskCard key={t.id} task={t} onClick={() => onEdit(t)} onDragStart={(e, id) => e.dataTransfer.setData('id', id)} />)}
+            </div>
+            <button onClick={() => onNew(null, { status: col.id })} className="mt-1 px-2 py-1.5 text-[13px] text-surface-muted rounded-md hover:bg-surface-hover hover:text-lumes-navy flex items-center gap-1.5 transition-colors"><Plus size={14}/> Novo</button>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+const GridBoard = ({ tasks, onEdit, onNew }) => {
+  const [sort, setSort] = useState({ key: 'date', dir: 1 });
+  const rows = useMemo(() => {
+    const getVal = (t) => sort.key === 'status' ? Object.keys(statusLabels).indexOf(t.status) : (safeString(t[sort.key]) || '');
+    return [...tasks].sort((a, b) => { const A = getVal(a), B = getVal(b); return (A > B ? 1 : A < B ? -1 : 0) * sort.dir; });
+  }, [tasks, sort]);
+  const headers = [
+    { key: 'title', label: 'Título', icon: Type, w: 'min-w-[280px]' },
+    { key: 'status', label: 'Status', icon: CheckSquare, w: 'w-40' },
+    { key: 'contentType', label: 'Tipo', icon: Target, w: 'w-36' },
+    { key: 'assignee', label: 'Responsável', icon: User, w: 'w-48' },
+    { key: 'date', label: 'Período', icon: Calendar, w: 'w-40' },
   ];
   return (
-    <div className="flex h-full gap-4 items-start pb-4">
-      {cols.map(col => (
-        <div key={col.id} className={`w-80 flex-shrink-0 flex flex-col max-h-full rounded-xl border transition-colors ${kanbanColors[col.id] || 'bg-[#f2f2f2] border-transparent'}`} onDragOver={e => e.preventDefault()} onDrop={e => onDrop(e, 'status', col.id)}>
-          <div className="p-3 flex justify-between items-center sticky top-0 bg-inherit z-10 rounded-t-xl">
-            <div className="flex items-center gap-2"><span className={`w-2 h-2 rounded-full ${col.id === 'posted' ? 'bg-[#46B594]' : 'bg-gray-400'}`}/> <span className="font-bold text-xs uppercase tracking-wide text-[#141E29]">{col.label}</span> <span className="text-gray-400 text-xs bg-white px-1.5 rounded border">{tasks.filter(t => t.status === col.id).length}</span></div>
-            <button onClick={() => onNew(null, { status: col.id })} className="text-gray-400 hover:text-[#141E29]"><Plus size={16}/></button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-2 space-y-3 custom-scrollbar">
-            {tasks.filter(t => t.status === col.id).map(t => <TaskCard key={t.id} task={t} onClick={() => onEdit(t)} onDragStart={(e, id) => e.dataTransfer.setData('id', id)} />)}
-          </div>
-          <button onClick={() => onNew(null, { status: col.id })} className="mx-2 mb-2 py-2 text-xs text-gray-400 border border-dashed border-gray-300 rounded hover:bg-white hover:text-[#141E29] transition-all">+ Novo</button>
-        </div>
-      ))}
+    <div className="bg-white rounded-lg border border-surface-line overflow-x-auto">
+      <table className="w-full text-[13px] border-collapse">
+        <thead>
+          <tr className="border-b border-surface-line text-surface-muted">
+            {headers.map(h => (
+              <th key={h.key} className={`${h.w} text-left font-medium px-3 py-2 border-r border-surface-line last:border-r-0`}>
+                <button onClick={() => setSort(prev => ({ key: h.key, dir: prev.key === h.key ? -prev.dir : 1 }))} className="flex items-center gap-1.5 hover:text-lumes-navy">
+                  <h.icon size={14}/> {h.label}{sort.key === h.key && (sort.dir === 1 ? <ArrowUp size={12}/> : <ArrowDown size={12}/>)}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(t => {
+            const type = contentTypes[t.contentType] || contentTypes.default;
+            return (
+              <tr key={t.id} onClick={() => onEdit(t)} className="border-b border-surface-line hover:bg-[#FBFCFD] cursor-pointer">
+                <td className="px-3 py-2 border-r border-surface-line font-semibold text-lumes-navy">{t.icon && <span className="mr-1">{t.icon}</span>}{safeString(t.title) || <span className="text-surface-muted font-normal">Sem título</span>}</td>
+                <td className="px-3 py-2 border-r border-surface-line"><span className={`px-2 py-0.5 rounded text-[12px] font-semibold ${statusPill[t.status] || 'bg-slate-100'}`}>{statusLabels[t.status] || '—'}</span></td>
+                <td className="px-3 py-2 border-r border-surface-line"><span className={`text-[12px] font-medium px-1.5 py-0.5 rounded border ${type.color}`}>{type.label}</span></td>
+                <td className="px-3 py-2 border-r border-surface-line text-lumes-navy/80 truncate max-w-[12rem]">{t.assignee || <span className="text-surface-muted">—</span>}</td>
+                <td className="px-3 py-2 text-lumes-navy/80 tabular-nums">{t.date ? `${formatDate(t.date)}${t.endDate && t.endDate !== t.date ? ` – ${formatDate(t.endDate)}` : ''}` : <span className="text-surface-muted">—</span>}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <button onClick={() => onNew(null, { status: 'ideas' })} className="w-full text-left px-3 py-2 text-[13px] text-surface-muted hover:bg-surface-hover hover:text-lumes-navy flex items-center gap-1.5"><Plus size={14}/> Nova linha</button>
     </div>
   );
 };
@@ -881,14 +956,14 @@ const StrategySection = ({ pageId, strategyData }) => {
   const moveSection = (index, direction, e) => { e.stopPropagation(); if ((direction === -1 && index === 0) || (direction === 1 && index === sections.length - 1)) return; const newSecs = [...sections]; const temp = newSecs[index]; newSecs[index] = newSecs[index + direction]; newSecs[index + direction] = temp; saveStrategy(newSecs); };
 
   return (
-    <div className="mt-8 space-y-4 pb-20">
-      <div className="flex items-center justify-between mb-4"><div className="flex items-center gap-2"><Layout size={20} className="text-[#141E29]/60" /><h2 className="text-lg font-bold text-[#141E29]">Planejamento Estratégico</h2></div><Button onClick={addSection} variant="secondary" icon={Plus} className="text-xs h-8">Nova Seção</Button></div>
-      <div className="grid grid-cols-1 gap-3">
+    <div className="mt-10 space-y-4 pb-20">
+      <div className="flex items-center justify-between mb-3"><div className="flex items-center gap-2"><Target size={18} className="text-lumes-teal" /><h2 className="text-lg font-extrabold tracking-tight text-lumes-navy">Planejamento estratégico</h2></div><Button onClick={addSection} variant="secondary" icon={Plus} className="text-xs h-8">Nova Seção</Button></div>
+      <div className="grid grid-cols-1 gap-2">
         {sections.map((section, index) => {
           const Icon = icons[section.icon] || Target;
           return (
-            <div key={section.id} className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden hover:border-[#00A3AD]/30 transition-all group">
-              <div className="bg-[#f2f2f2] px-4 py-3 flex justify-between items-center cursor-pointer" onClick={() => updateSection(index, {isOpen: !section.isOpen})}>
+            <div key={section.id} className="bg-white border border-surface-line rounded-lg overflow-hidden hover:border-[#00A3AD]/30 transition-colors group">
+              <div className="bg-white hover:bg-[#FBFCFD] px-4 py-2.5 flex justify-between items-center cursor-pointer" onClick={() => updateSection(index, {isOpen: !section.isOpen})}>
                 <div className="flex items-center gap-3 font-semibold text-sm text-[#141E29] flex-1" onClick={(e) => e.stopPropagation()}><ChevronDown size={16} className={`text-gray-400 transition-transform duration-200 cursor-pointer ${section.isOpen ? 'rotate-180' : ''}`} onClick={() => updateSection(index, {isOpen: !section.isOpen})} /><Icon size={16} className="text-[#00A3AD]" /><input className="bg-transparent outline-none border-b border-transparent hover:border-gray-300 focus:border-[#00A3AD] w-full transition-colors" value={section.title} onChange={(e) => updateSectionTitle(index, e.target.value)} onClick={(e) => e.stopPropagation()}/></div>
                 <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}><button onClick={(e) => moveSection(index, -1, e)} disabled={index === 0} className="p-1 hover:bg-white rounded text-gray-400 hover:text-[#141E29] disabled:opacity-30"><ArrowUp size={14}/></button><button onClick={(e) => moveSection(index, 1, e)} disabled={index === sections.length - 1} className="p-1 hover:bg-white rounded text-gray-400 hover:text-[#141E29] disabled:opacity-30"><ArrowDown size={14}/></button><div className="w-px h-3 bg-gray-300 mx-1"></div><button onClick={() => addBlock(index, 'text')} className="p-1 hover:bg-white rounded text-gray-500 hover:text-[#00A3AD]" title="Adicionar Texto"><Type size={14}/></button><button onClick={() => addBlock(index, 'list')} className="p-1 hover:bg-white rounded text-gray-500 hover:text-[#00A3AD]" title="Adicionar Lista"><List size={14}/></button><button onClick={() => addBlock(index, 'toggle')} className="p-1 hover:bg-gray-100 rounded-full text-gray-600" title="Sanfona/Toggle"><ChevronRight size={14}/></button><button onClick={() => addBlock(index, 'embed')} className="p-1 hover:bg-gray-100 rounded-full text-gray-600" title="Embed"><LinkIcon size={14}/></button><div className="w-px h-3 bg-gray-300 mx-1"></div><button onClick={() => deleteSection(index)} className="p-1 hover:bg-white rounded text-gray-400 hover:text-red-500"><Trash2 size={14}/></button></div>
               </div>
@@ -1247,7 +1322,39 @@ const TaskModal = ({ task, onClose, user, page, pageId }) => {
   );
 };
 
-// --- 8. COMPONENTES DE PÁGINA DE DOCUMENTO (NOVO) ---
+// --- 8. BARRA SUPERIOR (BREADCRUMB) ---
+
+const PageTypeIcon = ({ type, ...props }) => type === 'client' ? <Layout {...props}/> : type === 'routine' ? <Sun {...props}/> : <FileText {...props}/>;
+
+const PresenceStack = ({ users, currentUid }) => {
+  const others = users.filter(u => u.uid !== currentUid);
+  if (!others.length) return null;
+  return (
+    <div className="flex -space-x-1.5">
+      {others.map(u => (
+        <div key={u.uid} className="w-7 h-7 rounded-full ring-2 ring-white bg-lumes-navy text-white flex items-center justify-center text-[11px] font-bold relative" title={`${u.name} está aqui`}>
+          {(u.name?.[0] || 'U').toUpperCase()}
+          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-lumes-green rounded-full ring-2 ring-white"></span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const PageTopBar = ({ page, children }) => {
+  return (
+    <header className="h-12 flex-shrink-0 flex items-center justify-between gap-3 px-4 pl-14 md:pl-4 md:group-[.collapsed]:pl-14 border-b border-surface-line bg-white">
+      <nav aria-label="Caminho" className="flex items-center gap-1 text-[13px] min-w-0">
+        <span className="text-surface-muted truncate max-w-[30vw]">{page.folder || 'Geral'}</span>
+        <ChevronRight size={14} className="text-surface-muted flex-shrink-0"/>
+        <span className="flex items-center gap-1.5 font-medium text-lumes-navy truncate">{page.icon ? <span>{page.icon}</span> : <PageTypeIcon type={page.type} size={14} className="flex-shrink-0"/>} <span className="truncate">{page.title}</span></span>
+      </nav>
+      <div className="flex items-center gap-2 flex-shrink-0">{children}</div>
+    </header>
+  );
+};
+
+// --- 8b. COMPONENTES DE PÁGINA DE DOCUMENTO ---
 
 const ContentDocumentView = ({ page, user }) => {
   const [blocks, setBlocks] = useState(page.content || [{id: '1', type: 'text', content: ''}]);
@@ -1289,20 +1396,18 @@ const ContentDocumentView = ({ page, user }) => {
   }, [blocks, title, page.id]);
 
   return (
-    <div className="h-full overflow-y-auto bg-white custom-scrollbar">
-        <div className="max-w-4xl mx-auto py-12 px-8 relative min-h-screen">
-            <div className="absolute top-4 right-8 flex items-center gap-1">
-               {activeUsers.filter(u => u.uid !== user.uid).map(u => (
-                  <div key={u.uid} className="w-8 h-8 rounded-full border-2 border-white bg-[#141E29] text-white flex items-center justify-center text-xs font-bold relative" title={`${u.name} (Online)`}>
-                      {(u.name?.[0] || 'U').toUpperCase()}
-                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full"></span>
-                  </div>
-               ))}
-            </div>
-            <input className="text-4xl font-bold text-[#141E29] w-full outline-none placeholder-gray-300 bg-transparent mb-8" value={title} onChange={e => setTitle(e.target.value)} placeholder="Título do Documento" />
+    <div className="h-full flex flex-col bg-white">
+      <PageTopBar page={page}>
+        <span className="text-xs text-surface-muted" aria-live="polite">{saving ? 'Salvando…' : 'Salvo'}</span>
+        <PresenceStack users={activeUsers} currentUid={user.uid} />
+      </PageTopBar>
+      <div className="flex-1 overflow-y-auto custom-scrollbar">
+        <div className="max-w-3xl mx-auto pt-16 pb-12 px-6 md:px-10 relative">
+            <FileText size={40} className="text-lumes-teal mb-4" strokeWidth={1.5} />
+            <input className="text-[40px] leading-tight font-extrabold tracking-tight text-lumes-navy w-full outline-none placeholder-gray-300 bg-transparent mb-6" value={title} onChange={e => setTitle(e.target.value)} placeholder="Sem título" />
             <NotionEditor blocks={blocks} onChange={setBlocks} assignees={page.collaborators || []} onAddComment={() => {}} />
-            <div className="fixed bottom-4 right-8 text-xs text-gray-400 bg-white/80 px-2 py-1 rounded shadow-sm border">{saving ? 'Salvando...' : 'Salvo'}</div>
         </div>
+      </div>
     </div>
   );
 };
@@ -1371,26 +1476,36 @@ const WorkspaceView = ({ page, user }) => {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="p-4 border-b bg-white flex justify-between items-center">
-        <div className="flex items-center gap-3">
-           <h1 className="font-bold text-lg text-[#141E29]">{page.title}</h1>
-           <div className="flex -space-x-2 ml-4">
-              {activeUsers.filter(u => u.uid !== user.uid).map(u => (
-                 <div key={u.uid} className="w-8 h-8 rounded-full border-2 border-white bg-[#141E29] text-white flex items-center justify-center text-xs font-bold relative ring-2 ring-white z-10" title={`${u.name} está aqui`}>
-                    {(u.name?.[0] || 'U').toUpperCase()}
-                    <span className="absolute bottom-0 right-0 w-2 h-2 bg-green-500 rounded-full border border-white"></span>
-                 </div>
-              ))}
-           </div>
-           <button onClick={() => setIsShareModalOpen(true)} className="text-[#46B594] hover:bg-[#46B594]/10 p-1.5 rounded-lg flex items-center gap-1 text-xs font-bold uppercase tracking-wider transition-colors flex-shrink-0 ml-2" title="Convidar"><UserPlus size={18} /> <span className="hidden md:inline">Convidar</span></button>
+    <div className="flex flex-col h-full bg-white">
+      <PageTopBar page={page}>
+        <PresenceStack users={activeUsers} currentUid={user.uid} />
+        <Button variant="secondary" icon={UserPlus} onClick={() => setIsShareModalOpen(true)}><span className="hidden md:inline">Convidar</span></Button>
+      </PageTopBar>
+      <div className="px-6 md:px-12 pt-8 flex-shrink-0">
+        <div className="flex items-center gap-3 mb-4">
+          <PageTypeIcon type={page.type} size={30} strokeWidth={1.5} className="text-lumes-teal flex-shrink-0" />
+          <h1 className="text-[32px] leading-tight font-extrabold tracking-tight text-lumes-navy truncate">{page.title}</h1>
         </div>
-        <div className="flex gap-2">{page.type === 'client' && <div className="flex bg-gray-100 p-1 rounded"><button onClick={()=>setViewMode('kanban')} className={`p-1 flex items-center gap-1 rounded ${viewMode === 'kanban' ? 'bg-white shadow text-[#141E29]' : 'text-gray-500'}`}><Layout size={16}/><span className="hidden md:inline text-xs">Kanban</span></button><button onClick={()=>setViewMode('calendar')} className={`p-1 flex items-center gap-1 rounded ${viewMode === 'calendar' ? 'bg-white shadow text-[#141E29]' : 'text-gray-500'}`}><Calendar size={16}/><span className="hidden md:inline text-xs">Calendário</span></button></div>}<Button onClick={() => openTask(null, {})} icon={Plus}>Novo</Button></div>
+        <div className="flex items-end justify-between border-b border-surface-line">
+          <div role="tablist" className="flex gap-1 -mb-px">
+            {(page.type === 'client'
+              ? [{ id: 'kanban', label: 'Quadro', icon: Layout }, { id: 'calendar', label: 'Calendário', icon: Calendar }, { id: 'grid', label: 'Grade', icon: TableIcon }]
+              : [{ id: 'routine', label: 'Semana', icon: Sun }]
+            ).map(v => (
+              <button key={v.id} role="tab" aria-selected={viewMode === v.id} onClick={() => setViewMode(v.id)}
+                className={`flex items-center gap-1.5 px-2.5 py-2 text-[13px] font-medium border-b-2 transition-colors ${viewMode === v.id ? 'border-lumes-teal text-lumes-navy' : 'border-transparent text-surface-muted hover:text-lumes-navy'}`}>
+                <v.icon size={15}/> {v.label}
+              </button>
+            ))}
+          </div>
+          <div className="pb-2"><Button onClick={() => openTask(null, {})} icon={Plus}>Novo</Button></div>
+        </div>
       </div>
       <div className="flex-1 overflow-hidden relative">
-        <div className="absolute inset-0 overflow-x-auto p-6 bg-[#f2f2f2] custom-scrollbar">
+        <div className="absolute inset-0 overflow-auto px-6 md:px-12 py-5 custom-scrollbar">
           {viewMode === 'kanban' && <KanbanBoard tasks={tasks} onEdit={openTask} onNew={(s, d) => openTask(null, {status: d.status})} onDrop={onDrop} />}
           {viewMode === 'calendar' && <CalendarBoard tasks={tasks} onEdit={openTask} onDrop={onDrop} />}
+          {viewMode === 'grid' && <GridBoard tasks={tasks} onEdit={openTask} onNew={(s, d) => openTask(null, {status: d.status})} />}
           {viewMode === 'routine' && <RoutineBoard tasks={tasks} onEdit={openTask} onNew={(s, d) => openTask(null, {dayOfWeek: d.day})} onDrop={onDrop} onToggleCheck={async (t) => await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', page.id, 'tasks', t.id), { isDone: !t.isDone })} />}
           {page.type === 'client' && <StrategySection pageId={page.id} strategyData={page.strategy} />}
         </div>
@@ -1440,16 +1555,42 @@ const WorkspaceView = ({ page, user }) => {
            <div className="pt-2 border-t text-xs text-gray-500"><p className="mb-2">Ou convide manualmente:</p><div className="flex gap-2"><input className="flex-1 border p-2 rounded outline-none" placeholder="Nome" value={inviteName} onChange={e => setInviteName(e.target.value)} /><input className="flex-1 border p-2 rounded outline-none" placeholder="Email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} /><Button onClick={handleManualInvite}>Add</Button></div></div>
          </div>
       </Modal>
-      {isNotificationsOpen && (<div className="fixed top-16 left-64 m-4 w-80 bg-white shadow-xl rounded-xl border border-gray-200 z-50 max-h-96 overflow-y-auto p-2 animate-in fade-in slide-in-from-top-5"><div className="flex justify-between items-center p-2 border-b border-gray-100 mb-2"><h3 className="font-bold text-sm text-[#141E29]">Notificações</h3><button onClick={() => setIsNotificationsOpen(false)}><X size={14} className="text-gray-400"/></button></div>{notifications.length === 0 && <p className="text-xs text-gray-400 text-center py-4">Nenhuma notificação.</p>}{notifications.map(n => (<div key={n.id} className="p-2 hover:bg-gray-50 rounded mb-1 border-b border-gray-50 last:border-0"><div className="font-bold text-xs text-[#00A3AD] mb-0.5">{n.title}</div><div className="text-xs text-gray-600 mb-1">{n.message}</div><div className="text-[10px] text-gray-300 text-right">{n.createdAt?.seconds ? new Date(n.createdAt.seconds * 1000).toLocaleDateString() : ''}</div></div>))}</div>)}
+      {isNotificationsOpen && (<div className="fixed top-20 left-4 md:left-64 ml-2 w-80 bg-white shadow-pop rounded-xl border border-surface-line z-50 max-h-96 overflow-y-auto p-2 animate-in fade-in slide-in-from-top-5"><div className="flex justify-between items-center p-2 border-b border-gray-100 mb-2"><h3 className="font-bold text-sm text-[#141E29]">Notificações</h3><button onClick={() => setIsNotificationsOpen(false)}><X size={14} className="text-gray-400"/></button></div>{notifications.length === 0 && <p className="text-xs text-gray-400 text-center py-4">Nenhuma notificação.</p>}{notifications.map(n => (<div key={n.id} className="p-2 hover:bg-gray-50 rounded mb-1 border-b border-gray-50 last:border-0"><div className="font-bold text-xs text-[#00A3AD] mb-0.5">{n.title}</div><div className="text-xs text-gray-600 mb-1">{n.message}</div><div className="text-[10px] text-gray-300 text-right">{n.createdAt?.seconds ? new Date(n.createdAt.seconds * 1000).toLocaleDateString() : ''}</div></div>))}</div>)}
     </div>
   );
 };
 
 const LoginScreen = () => {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [isRegistering, setIsRegistering] = useState(false); const [name, setName] = useState(''); const [error, setError] = useState(''); const [loading, setLoading] = useState(false);
-  const handleSubmit = async (e) => { e.preventDefault(); setError(''); setLoading(true); try { if (isRegistering) { const cred = await createUserWithEmailAndPassword(auth, email, password); await updateProfile(cred.user, { displayName: name }); await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', cred.user.uid), { uid: cred.user.uid, name, email, createdAt: serverTimestamp() }); } else { await signInWithEmailAndPassword(auth, email, password); } } catch (e) { setError("Erro de autenticação. Verifique os dados."); } finally { setLoading(false); } };
+  const handleSubmit = async (e) => { e.preventDefault(); setError(''); setLoading(true); try { if (isRegistering) { const cred = await createUserWithEmailAndPassword(auth, email, password); await updateProfile(cred.user, { displayName: name }); await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', cred.user.uid), { uid: cred.user.uid, name, email, createdAt: serverTimestamp() }); } else { await signInWithEmailAndPassword(auth, email, password); } } catch (e) { setError(isRegistering ? "Não foi possível criar a conta. Confira o email e use uma senha com 6+ caracteres." : "Email ou senha incorretos. Confira e tente de novo."); } finally { setLoading(false); } };
   return (
-    <div className="h-screen flex items-center justify-center bg-[#141E29]"><form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl w-80 shadow-2xl"><div className="flex justify-center mb-4"><HubLumesLogo/></div><h2 className="text-center font-bold text-xl mb-4 text-[#141E29]">{isRegistering ? 'Criar Conta' : 'Entrar'}</h2>{error && <div className="bg-red-50 text-red-600 p-2 rounded text-xs mb-3">{error}</div>}{isRegistering && <input className="w-full border p-2 mb-2 rounded text-[#141E29]" placeholder="Nome" value={name} onChange={e=>setName(e.target.value)} required />}<input className="w-full border p-2 mb-2 rounded text-[#141E29]" placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} required /><input className="w-full border p-2 mb-4 rounded text-[#141E29]" type="password" placeholder="Senha" value={password} onChange={e=>setPassword(e.target.value)} required /><Button className="w-full" loading={loading}>{isRegistering ? 'Cadastrar' : 'Entrar'}</Button><button type="button" onClick={() => setIsRegistering(!isRegistering)} className="block w-full text-center mt-4 text-xs text-gray-500 hover:text-[#00A3AD]">{isRegistering ? 'Já tem conta? Entrar' : 'Não tem conta? Criar'}</button></form></div>
+    <div className="min-h-screen grid md:grid-cols-2 bg-white">
+      <div className="hidden md:flex flex-col justify-between bg-lumes-navy text-white p-12">
+        <div className="flex items-center gap-2.5"><HubLumesLogo className="w-9 h-auto"/><span className="font-bold text-lg">Hub Lumes</span></div>
+        <div>
+          <p className="text-[40px] leading-[1.1] font-extrabold tracking-tight max-w-md">Projetos, rotinas e conteúdo num só lugar.</p>
+          <div className="mt-8 flex gap-2" aria-hidden="true">
+            <span className="h-1.5 w-16 rounded-full bg-lumes-teal"></span><span className="h-1.5 w-8 rounded-full bg-lumes-green"></span><span className="h-1.5 w-4 rounded-full bg-white/30"></span>
+          </div>
+        </div>
+        <p className="text-[13px] text-white/50">Lumes</p>
+      </div>
+      <div className="flex items-center justify-center p-6">
+        <form onSubmit={handleSubmit} className="w-full max-w-[340px]">
+          <div className="md:hidden flex items-center gap-2 mb-8 text-lumes-navy"><HubLumesLogo className="w-8 h-auto"/><span className="font-bold">Hub Lumes</span></div>
+          <h2 className="font-extrabold text-2xl tracking-tight mb-1">{isRegistering ? 'Criar conta' : 'Entrar'}</h2>
+          <p className="text-[14px] text-surface-muted mb-6">{isRegistering ? 'Preencha seus dados para começar.' : 'Use seu email e senha da Lumes.'}</p>
+          {error && <div role="alert" className="bg-red-50 text-red-700 border border-red-200 p-2.5 rounded-md text-[13px] mb-4">{error}</div>}
+          {isRegistering && <><label className="block text-[13px] font-medium mb-1" htmlFor="login-name">Nome</label><input id="login-name" className="w-full h-10 border border-surface-line px-3 mb-3 rounded-md outline-none focus:border-lumes-teal focus:ring-2 focus:ring-[#00A3AD]/20" value={name} onChange={e=>setName(e.target.value)} required /></>}
+          <label className="block text-[13px] font-medium mb-1" htmlFor="login-email">Email</label>
+          <input id="login-email" type="email" autoComplete="email" className="w-full h-10 border border-surface-line px-3 mb-3 rounded-md outline-none focus:border-lumes-teal focus:ring-2 focus:ring-[#00A3AD]/20" value={email} onChange={e=>setEmail(e.target.value)} required />
+          <label className="block text-[13px] font-medium mb-1" htmlFor="login-pass">Senha</label>
+          <input id="login-pass" type="password" autoComplete={isRegistering ? 'new-password' : 'current-password'} className="w-full h-10 border border-surface-line px-3 mb-5 rounded-md outline-none focus:border-lumes-teal focus:ring-2 focus:ring-[#00A3AD]/20" value={password} onChange={e=>setPassword(e.target.value)} required />
+          <Button className="w-full !h-10" loading={loading}>{isRegistering ? 'Criar conta' : 'Entrar'}</Button>
+          <button type="button" onClick={() => setIsRegistering(!isRegistering)} className="block w-full text-center mt-5 text-[13px] text-surface-muted hover:text-lumes-teal">{isRegistering ? 'Já tem conta? Entrar' : 'Não tem conta? Criar conta'}</button>
+        </form>
+      </div>
+    </div>
   );
 };
 
@@ -1469,6 +1610,8 @@ export default function App() {
   const [openFolders, setOpenFolders] = useState({});
   const [draggedPageId, setDraggedPageId] = useState(null);
   const [customFolders, setCustomFolders] = useState([]);
+  const [sidebarQuery, setSidebarQuery] = useState('');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   
   // --- NOVO: ESTADO PARA MODAL DE PASTAS ---
   const [inputModal, setInputModal] = useState({ isOpen: false, title: '', defaultValue: '', onConfirm: null });
@@ -1558,28 +1701,87 @@ export default function App() {
   if (!user) return <LoginScreen />;
 
   return (
-    <div className="flex h-screen bg-[#f2f2f2] font-sans text-[#141E29]">
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#141E29] text-white flex flex-col border-r border-[#141E29] transition-transform duration-300 ease-in-out md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="p-4 flex items-center gap-2 border-b border-white/10 md:pl-4 pl-14"><div className="flex items-center gap-2"><HubLumesLogo/><span className="font-bold">Hub Lumes</span></div><button onClick={() => setIsMobileMenuOpen(false)} className="md:hidden text-white/50"><X size={20}/></button></div>
-        <div className="p-3 space-y-1 border-b border-white/10 pb-4 mb-2"><button onClick={() => setIsNotificationsOpen(!isNotificationsOpen)} className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${isNotificationsOpen ? 'bg-[#00A3AD] text-white' : 'text-white/70 hover:bg-white/10'}`}><Bell size={18} /> Notificações {notifications.length > 0 && <span className="ml-auto bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">{notifications.length}</span>}</button></div>
-        <div className="flex-1 p-3 overflow-y-auto custom-scrollbar">
-          <div className="flex items-center justify-between mb-2 px-2"><div className="text-xs font-bold text-white/50 uppercase">Espaços</div><button onClick={handleCreateFolder} className="text-white/50 hover:text-white p-1 rounded hover:bg-white/10" title="Nova Pasta"><FolderPlus size={14}/></button></div>
-          {Object.keys(groupedPages).sort().map(folder => (
-            <div key={folder} className="mb-2">
-              <div className="flex items-center justify-between px-2 py-1.5 hover:bg-white/5 rounded cursor-pointer text-white/70 hover:text-white transition-colors group" onClick={() => toggleFolder(folder)} onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, folder)}>
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">{openFolders[folder] ? <FolderOpen size={14} className="text-[#00A3AD]"/> : <Folder size={14}/>} <span className="truncate max-w-[120px]">{folder}</span></div>
-                <div className="flex items-center gap-1"><button onClick={(e) => handleRenameFolder(e, folder)} className="opacity-0 group-hover:opacity-100 p-1 hover:bg-white/10 rounded transition-all" title="Renomear"><Edit2 size={12}/></button><ChevronDown size={14} className={`transform transition-transform duration-200 ${openFolders[folder] ? 'rotate-180' : ''}`}/></div>
-              </div>
-              {openFolders[folder] && (<div className="mt-1 ml-2 border-l border-white/10 pl-2 space-y-0.5 animate-in slide-in-from-top-1 duration-200">{groupedPages[folder].map(p => (<div key={p.id} draggable onDragStart={(e) => handleDragStart(e, p.id)} onClick={() => { setActivePageId(p.id); setIsMobileMenuOpen(false); }} className={`p-2 rounded-lg cursor-pointer flex items-center justify-between gap-2 group ${activePageId === p.id ? 'bg-[#00A3AD] text-white' : 'hover:bg-white/10 text-white/80'}`}><div className="flex items-center gap-2 truncate">{p.type === 'client' ? <Layout size={14}/> : p.type === 'routine' ? <Sun size={14}/> : <FileText size={14}/>} <span className="truncate text-sm">{p.title}</span></div>{(p.createdBy === user.uid || user.email === ADMIN_EMAIL) && <button onClick={(e) => { e.stopPropagation(); setDeleteConfirm(p); }} className="opacity-0 group-hover:opacity-100 hover:text-red-400 transition-opacity"><Trash2 size={12}/></button>}</div>))}{groupedPages[folder].length === 0 && (<div className="text-[10px] text-white/30 pl-2 italic py-1">Vazio</div>)}</div>)}
-            </div>
-          ))}
-          <button onClick={() => { setIsNewOpen(true); setNameError(false); }} className="w-full text-left p-2 text-xs text-white/60 hover:text-white flex items-center gap-2 mt-4 hover:bg-white/5 rounded"><Plus size={12}/> Novo Espaço</button>
+    <div className="flex h-screen overflow-hidden bg-white font-sans text-lumes-navy">
+      {isMobileMenuOpen && <div className="fixed inset-0 bg-lumes-navy/30 z-40 md:hidden" onClick={() => setIsMobileMenuOpen(false)} />}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-surface-sidebar border-r border-surface-line flex flex-col transition-[transform,margin] duration-200 md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} ${isSidebarCollapsed ? 'md:-ml-64' : ''}`}>
+        <div className="h-12 px-3 flex items-center justify-between">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-7 h-7 rounded-md bg-lumes-navy text-white flex items-center justify-center flex-shrink-0"><HubLumesLogo className="w-4 h-auto"/></span>
+            <span className="font-bold text-[14px] truncate">Hub Lumes</span>
+          </div>
+          <button onClick={() => { setIsMobileMenuOpen(false); setIsSidebarCollapsed(true); }} className="p-1.5 rounded-md text-surface-muted hover:bg-surface-hover hover:text-lumes-navy" aria-label="Recolher barra lateral"><PanelLeft size={16}/></button>
         </div>
-        <div className="p-4 border-t border-white/10 flex items-center gap-3"><div className="w-8 h-8 rounded-full bg-[#46B594] text-white flex items-center justify-center text-sm font-bold">{user.displayName ? user.displayName[0] : (user.email ? user.email[0].toUpperCase() : 'U')}</div><div className="flex-1 overflow-hidden"><div className="text-sm font-medium truncate text-white">{user.displayName || 'Usuário'}</div><div className="text-xs text-white/60 truncate">{user.email}</div></div><button onClick={() => signOut(auth)} className="text-white/60 hover:text-red-400"><LogOut size={16}/></button></div>
+
+        <div className="px-2 space-y-0.5">
+          <label className="flex items-center gap-2 px-2 h-8 rounded-md text-surface-muted hover:bg-surface-hover focus-within:bg-white focus-within:ring-1 focus-within:ring-surface-line cursor-text">
+            <Search size={15}/>
+            <input value={sidebarQuery} onChange={e => setSidebarQuery(e.target.value)} placeholder="Buscar páginas" className="bg-transparent outline-none text-[13px] text-lumes-navy placeholder:text-surface-muted w-full" />
+            {sidebarQuery && <button onClick={() => setSidebarQuery('')} aria-label="Limpar busca"><X size={13}/></button>}
+          </label>
+          <button onClick={() => setIsNotificationsOpen(!isNotificationsOpen)} className={`w-full flex items-center gap-2 px-2 h-8 rounded-md text-[13px] font-medium transition-colors ${isNotificationsOpen ? 'bg-[#00A3AD]/10 text-lumes-teal' : 'text-lumes-navy/80 hover:bg-surface-hover'}`}><Bell size={15} /> Notificações {notifications.length > 0 && <span className="ml-auto bg-lumes-teal text-white text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">{notifications.length}</span>}</button>
+        </div>
+
+        <div className="flex-1 px-2 pt-4 overflow-y-auto custom-scrollbar">
+          <div className="flex items-center justify-between mb-1 px-2 group/head">
+            <div className="text-[12px] font-semibold text-surface-muted">Espaços</div>
+            <div className="flex items-center gap-0.5">
+              <button onClick={handleCreateFolder} className="p-1 rounded text-surface-muted hover:text-lumes-navy hover:bg-surface-hover" title="Nova pasta" aria-label="Nova pasta"><FolderPlus size={14}/></button>
+              <button onClick={() => { setIsNewOpen(true); setNameError(false); }} className="p-1 rounded text-surface-muted hover:text-lumes-navy hover:bg-surface-hover" title="Novo espaço" aria-label="Novo espaço"><Plus size={14}/></button>
+            </div>
+          </div>
+          {Object.keys(groupedPages).sort().map(folder => {
+            const q = sidebarQuery.trim().toLowerCase();
+            const folderPages = q ? groupedPages[folder].filter(p => (p.title || '').toLowerCase().includes(q)) : groupedPages[folder];
+            if (q && folderPages.length === 0) return null;
+            const isOpen = q ? true : openFolders[folder];
+            return (
+            <div key={folder} className="mb-0.5">
+              <div className="flex items-center justify-between px-1 h-8 rounded-md hover:bg-surface-hover cursor-pointer text-lumes-navy/80 group" onClick={() => toggleFolder(folder)} onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, folder)}>
+                <div className="flex items-center gap-1.5 text-[13px] font-medium min-w-0">
+                  <ChevronRight size={14} className={`text-surface-muted transition-transform duration-150 flex-shrink-0 ${isOpen ? 'rotate-90' : ''}`}/>
+                  {isOpen ? <FolderOpen size={15} className="text-lumes-teal flex-shrink-0"/> : <Folder size={15} className="text-surface-muted flex-shrink-0"/>}
+                  <span className="truncate">{folder}</span>
+                </div>
+                <button onClick={(e) => handleRenameFolder(e, folder)} className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-white text-surface-muted hover:text-lumes-navy" title="Renomear pasta" aria-label={`Renomear ${folder}`}><Edit2 size={12}/></button>
+              </div>
+              {isOpen && (
+                <div className="ml-3 pl-2 border-l border-surface-line space-y-0.5 py-0.5">
+                  {folderPages.map(p => { const active = activePageId === p.id; return (
+                    <div key={p.id} draggable onDragStart={(e) => handleDragStart(e, p.id)} onClick={() => { setActivePageId(p.id); setIsMobileMenuOpen(false); }}
+                      className={`px-2 h-8 rounded-md cursor-pointer flex items-center justify-between gap-2 group text-[13px] ${active ? 'bg-[#00A3AD]/10 text-lumes-navy font-semibold' : 'hover:bg-surface-hover text-lumes-navy/80'}`}>
+                      <div className="flex items-center gap-2 min-w-0"><PageTypeIcon type={p.type} size={14} className={active ? 'text-lumes-teal flex-shrink-0' : 'text-surface-muted flex-shrink-0'}/> <span className="truncate">{p.title}</span></div>
+                      {(p.createdBy === user.uid || user.email === ADMIN_EMAIL) && <button onClick={(e) => { e.stopPropagation(); setDeleteConfirm(p); }} className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-surface-muted hover:text-red-500" aria-label={`Excluir ${p.title}`}><Trash2 size={12}/></button>}
+                    </div>
+                  ); })}
+                  {folderPages.length === 0 && (<div className="text-[12px] text-surface-muted px-2 py-1">Arraste páginas para cá</div>)}
+                </div>
+              )}
+            </div>
+          ); })}
+          {sidebarQuery && !pages.some(p => (p.title || '').toLowerCase().includes(sidebarQuery.trim().toLowerCase())) && <p className="px-2 py-2 text-[12px] text-surface-muted">Nenhuma página com “{sidebarQuery}”.</p>}
+          <button onClick={() => { setIsNewOpen(true); setNameError(false); }} className="w-full px-2 h-8 text-[13px] text-surface-muted hover:text-lumes-navy flex items-center gap-2 mt-2 hover:bg-surface-hover rounded-md"><Plus size={14}/> Novo espaço</button>
+        </div>
+
+        <div className="p-2 border-t border-surface-line">
+          <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-md hover:bg-surface-hover">
+            <div className="w-7 h-7 rounded-full bg-lumes-green text-white flex items-center justify-center text-[12px] font-bold flex-shrink-0">{user.displayName ? user.displayName[0].toUpperCase() : (user.email ? user.email[0].toUpperCase() : 'U')}</div>
+            <div className="flex-1 min-w-0"><div className="text-[13px] font-semibold truncate">{user.displayName || 'Usuário'}</div><div className="text-[11px] text-surface-muted truncate">{user.email}</div></div>
+            <button onClick={() => signOut(auth)} className="p-1 rounded text-surface-muted hover:text-red-500" aria-label="Sair" title="Sair"><LogOut size={15}/></button>
+          </div>
+        </div>
       </aside>
-      <main className="flex-1 relative flex flex-col h-full">
-        <button onClick={() => setIsMobileMenuOpen(true)} className="md:hidden absolute top-4 left-4 z-30 p-2 bg-white rounded-lg shadow-sm border border-gray-200 text-gray-600"><Menu size={20} /></button>
-        {activePage ? (<WorkspaceView page={activePage} user={user} />) : (<div className="h-full flex items-center justify-center opacity-20"><HubLumesLogo/></div>)}
+      <main className={`group flex-1 min-w-0 relative flex flex-col h-full bg-white ${isSidebarCollapsed ? 'collapsed' : ''}`}>
+        <button onClick={() => { setIsMobileMenuOpen(true); setIsSidebarCollapsed(false); }} className={`${isSidebarCollapsed ? '' : 'md:hidden'} absolute top-2 left-3 z-30 p-1.5 rounded-md text-surface-muted hover:bg-surface-hover hover:text-lumes-navy`} aria-label="Abrir barra lateral"><Menu size={18} /></button>
+        {activePage ? (<WorkspaceView page={activePage} user={user} />) : (
+          <div className="h-full flex items-center justify-center p-8">
+            <div className="max-w-sm text-center">
+              <span className="inline-flex w-14 h-14 rounded-xl bg-lumes-navy text-white items-center justify-center mb-5"><HubLumesLogo className="w-7 h-auto"/></span>
+              <h2 className="text-xl font-extrabold tracking-tight mb-2">Olá, {(user.displayName || 'tudo bem').split(' ')[0]}</h2>
+              <p className="text-[14px] text-surface-muted mb-6">{pages.length ? 'Escolha um espaço na barra lateral ou crie um novo projeto, rotina ou documento.' : 'Crie seu primeiro espaço para organizar projetos, rotinas e documentos.'}</p>
+              <Button icon={Plus} className="mx-auto" onClick={() => { setIsNewOpen(true); setNameError(false); }}>Criar espaço</Button>
+            </div>
+          </div>
+        )}
       </main>
       
       {/* --- MODAL DE NOVO ESPAÇO --- */}
@@ -1613,7 +1815,7 @@ export default function App() {
       </Modal>
 
       <Modal isOpen={!!deleteConfirm} onClose={() => setDeleteConfirm(null)} title="Excluir Espaço"><div className="p-6"><p className="mb-4 text-gray-600">Tem certeza que deseja excluir <strong>{deleteConfirm?.title}</strong>? Essa ação não pode ser desfeita.</p><div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setDeleteConfirm(null)}>Cancelar</Button><Button variant="danger" onClick={deletePage}>Excluir</Button></div></div></Modal>
-      {isNotificationsOpen && (<div className="fixed top-16 left-64 m-4 w-80 bg-white shadow-xl rounded-xl border border-gray-200 z-50 max-h-96 overflow-y-auto p-2 animate-in fade-in slide-in-from-top-5"><div className="flex justify-between items-center p-2 border-b border-gray-100 mb-2"><h3 className="font-bold text-sm text-[#141E29]">Notificações</h3><button onClick={() => setIsNotificationsOpen(false)}><X size={14} className="text-gray-400"/></button></div>{notifications.length === 0 && <p className="text-xs text-gray-400 text-center py-4">Nenhuma notificação.</p>}{notifications.map(n => (<div key={n.id} className="p-2 hover:bg-gray-50 rounded mb-1 border-b border-gray-50 last:border-0"><div className="font-bold text-xs text-[#00A3AD] mb-0.5">{n.title}</div><div className="text-xs text-gray-600 mb-1">{n.message}</div><div className="text-[10px] text-gray-300 text-right">{n.createdAt?.seconds ? new Date(n.createdAt.seconds * 1000).toLocaleDateString() : ''}</div></div>))}</div>)}
+      {isNotificationsOpen && (<div className="fixed top-20 left-4 md:left-64 ml-2 w-80 bg-white shadow-pop rounded-xl border border-surface-line z-50 max-h-96 overflow-y-auto p-2 animate-in fade-in slide-in-from-top-5"><div className="flex justify-between items-center p-2 border-b border-gray-100 mb-2"><h3 className="font-bold text-sm text-[#141E29]">Notificações</h3><button onClick={() => setIsNotificationsOpen(false)}><X size={14} className="text-gray-400"/></button></div>{notifications.length === 0 && <p className="text-xs text-gray-400 text-center py-4">Nenhuma notificação.</p>}{notifications.map(n => (<div key={n.id} className="p-2 hover:bg-gray-50 rounded mb-1 border-b border-gray-50 last:border-0"><div className="font-bold text-xs text-[#00A3AD] mb-0.5">{n.title}</div><div className="text-xs text-gray-600 mb-1">{n.message}</div><div className="text-[10px] text-gray-300 text-right">{n.createdAt?.seconds ? new Date(n.createdAt.seconds * 1000).toLocaleDateString() : ''}</div></div>))}</div>)}
     </div>
   );
 }
