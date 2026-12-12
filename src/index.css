@@ -1,9 +1,301 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Barra de rolagem bonitinha */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+:root {
+  /* Default: Dark Theme */
+  --bg-primary: #0B0D0F;
+  --bg-sidebar: #111315;
+  --bg-sidebar-header: #111315;
+  --bg-card: #1A1D21;
+  --bg-input: #1A1D21;
+  --bg-modal: #14171A;
+  --bg-modal-header: #181A1D;
+  
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: rgba(255, 255, 255, 0.3);
+  
+  --border-primary: rgba(255, 255, 255, 0.05);
+  --border-input: rgba(255, 255, 255, 0.08);
+  --border-pomodoro: rgba(70, 181, 148, 0.15);
+  --bg-hover: rgba(255, 255, 255, 0.04);
+  
+  --shadow-primary: rgba(0, 0, 0, 0.25);
+  --shadow-primary-hover: rgba(0, 0, 0, 0.35);
+  --bg-pomodoro: rgba(26, 29, 33, 0.65);
+  --bg-pomodoro-hover: rgba(26, 29, 33, 0.85);
+  
+  --scrollbar-thumb: rgba(255, 255, 255, 0.08);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.18);
+  
+  --bg-button-secondary: rgba(255, 255, 255, 0.05);
+  --bg-button-secondary-hover: rgba(255, 255, 255, 0.1);
+  --text-button-secondary: #CBD5E1;
+  
+  --comment-highlight-bg: rgba(0, 163, 173, 0.05);
+  --presence-border: #111315;
+  --presence-bg: #1E2125;
+
+  /* Status Badge Colors (Dark) */
+  --status-ideas-text: #FACC15;
+  --status-ideas-bg: rgba(234, 179, 8, 0.08);
+  --status-ideas-border: rgba(234, 179, 8, 0.2);
+
+  --status-backlog-text: #CBD5E1;
+  --status-backlog-bg: rgba(148, 163, 184, 0.08);
+  --status-backlog-border: rgba(148, 163, 184, 0.2);
+
+  --status-production-text: #60A5FA;
+  --status-production-bg: rgba(59, 130, 246, 0.08);
+  --status-production-border: rgba(59, 130, 246, 0.2);
+
+  --status-review-text: #A78BFA;
+  --status-review-bg: rgba(139, 92, 246, 0.08);
+  --status-review-border: rgba(139, 92, 246, 0.2);
+
+  --status-copy-text: #FB923C;
+  --status-copy-bg: rgba(249, 115, 22, 0.08);
+  --status-copy-border: rgba(249, 115, 22, 0.2);
+
+  --status-art-text: #F472B6;
+  --status-art-bg: rgba(236, 72, 153, 0.08);
+  --status-art-border: rgba(236, 72, 153, 0.2);
+
+  --status-approved-text: #34D399;
+  --status-approved-bg: rgba(16, 185, 129, 0.08);
+  --status-approved-border: rgba(16, 185, 129, 0.2);
+}
+
+.light {
+  /* Light Theme Override */
+  --bg-primary: #F8FAFC;
+  --bg-sidebar: #FFFFFF;
+  --bg-sidebar-header: #F1F5F9;
+  --bg-card: #FFFFFF;
+  --bg-input: #FFFFFF;
+  --bg-modal: #FFFFFF;
+  --bg-modal-header: #F8FAFC;
+  
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: rgba(15, 23, 42, 0.4);
+  
+  --border-primary: rgba(15, 23, 42, 0.06);
+  --border-input: rgba(15, 23, 42, 0.1);
+  --border-pomodoro: rgba(70, 181, 148, 0.25);
+  --bg-hover: rgba(15, 23, 42, 0.04);
+  
+  --shadow-primary: rgba(15, 23, 42, 0.04);
+  --shadow-primary-hover: rgba(15, 23, 42, 0.08);
+  --bg-pomodoro: rgba(255, 255, 255, 0.75);
+  --bg-pomodoro-hover: rgba(255, 255, 255, 0.9);
+  
+  --scrollbar-thumb: rgba(15, 23, 42, 0.1);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.2);
+  
+  --bg-button-secondary: rgba(15, 23, 42, 0.05);
+  --bg-button-secondary-hover: rgba(15, 23, 42, 0.08);
+  --text-button-secondary: #334155;
+  
+  --comment-highlight-bg: rgba(0, 163, 173, 0.08);
+  --presence-border: #FFFFFF;
+  --presence-bg: #F1F5F9;
+
+  /* Status Badge Colors (Light) */
+  --status-ideas-text: #B45309;
+  --status-ideas-bg: rgba(217, 119, 6, 0.08);
+  --status-ideas-border: rgba(217, 119, 6, 0.2);
+
+  --status-backlog-text: #475569;
+  --status-backlog-bg: rgba(100, 116, 139, 0.08);
+  --status-backlog-border: rgba(100, 116, 139, 0.2);
+
+  --status-production-text: #1D4ED8;
+  --status-production-bg: rgba(37, 99, 235, 0.08);
+  --status-production-border: rgba(37, 99, 235, 0.2);
+
+  --status-review-text: #6D28D9;
+  --status-review-bg: rgba(124, 58, 237, 0.08);
+  --status-review-border: rgba(124, 58, 237, 0.2);
+
+  --status-copy-text: #C2410C;
+  --status-copy-bg: rgba(234, 88, 12, 0.08);
+  --status-copy-border: rgba(234, 88, 12, 0.2);
+
+  --status-art-text: #BE185D;
+  --status-art-bg: rgba(219, 39, 119, 0.08);
+  --status-art-border: rgba(219, 39, 119, 0.2);
+
+  --status-approved-text: #0F766E;
+  --status-approved-bg: rgba(13, 148, 136, 0.08);
+  --status-approved-border: rgba(13, 148, 136, 0.2);
+}
+
+/* Estilos Globais Premium */
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+/* Scrollbar Moderno Integrado */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 99px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Utilitários Dark Premium */
+.clean-border {
+  border: 1px solid var(--border-primary);
+}
+
+.clean-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-primary);
+  border-radius: 8px;
+  box-shadow: 0px 4px 12px var(--shadow-primary);
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.clean-card:hover {
+  border-color: rgba(70, 181, 148, 0.2);
+  box-shadow: 0px 8px 20px var(--shadow-primary-hover), 0px 0px 12px rgba(70, 181, 148, 0.05);
+}
+
+.clean-input {
+  background: var(--bg-input);
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  color: var(--text-primary);
+  transition: all 150ms ease;
+  font-family: inherit;
+}
+.clean-input:focus {
+  outline: none;
+  border-color: #46B594;
+  box-shadow: 0 0 0 2px rgba(70, 181, 148, 0.2);
+}
+.clean-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Badges de Status Modernos (Theme Adapted pastel Glow) */
+.status-badge-ideas { background-color: var(--status-ideas-bg); color: var(--status-ideas-text); border: 1px solid var(--status-ideas-border); }
+.status-badge-backlog { background-color: var(--status-backlog-bg); color: var(--status-backlog-text); border: 1px solid var(--status-backlog-border); }
+.status-badge-production { background-color: var(--status-production-bg); color: var(--status-production-text); border: 1px solid var(--status-production-border); }
+.status-badge-review { background-color: var(--status-review-bg); color: var(--status-review-text); border: 1px solid var(--status-review-border); }
+.status-badge-approve_copy { background-color: var(--status-copy-bg); color: var(--status-copy-text); border: 1px solid var(--status-copy-border); }
+.status-badge-approve_art { background-color: var(--status-art-bg); color: var(--status-art-text); border: 1px solid var(--status-art-border); }
+.status-badge-approved { background-color: var(--status-approved-bg); color: var(--status-approved-text); border: 1px solid var(--status-approved-border); }
+.status-badge-posted { background-color: var(--status-approved-bg); color: var(--status-approved-text); border: 1px solid var(--status-approved-border); }
+
+/* Pomodoro Widget Styling (Modern Glassmorphism + Glow) */
+.pomodoro-container {
+  background: var(--bg-pomodoro);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-pomodoro);
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 10px;
+  box-shadow: 0 8px 32px 0 var(--shadow-primary);
+  transition: all 250ms ease;
+}
+.pomodoro-container:hover {
+  background: var(--bg-pomodoro-hover);
+  border-color: rgba(70, 181, 148, 0.35);
+  box-shadow: 0 8px 32px 0 var(--shadow-primary-hover), 0 0 15px rgba(70, 181, 148, 0.08);
+}
+.pomodoro-tab-btn {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 8px;
+  border-radius: 5px;
+  color: var(--text-secondary);
+  transition: all 150ms ease;
+}
+.pomodoro-tab-btn.active {
+  background-color: rgba(70, 181, 148, 0.15);
+  color: #46B594;
+}
+.pomodoro-tab-btn:hover:not(.active) {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+.pomodoro-play-btn {
+  transition: all 200ms ease;
+}
+.pomodoro-play-btn:active {
+  transform: scale(0.95);
+}
+.pomodoro-play-btn:hover {
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.3);
+}
+.pomodoro-play-btn.active:hover {
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+}
+
+/* Estilo Hyperlink / Badge de Menção @ */
+.mention-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  margin: 0 2px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: #00A3AD;
+  background-color: rgba(0, 163, 173, 0.12);
+  border: 1px solid rgba(0, 163, 173, 0.25);
+  text-decoration: none;
+  transition: all 150ms ease;
+  vertical-align: baseline;
+  line-height: 1.2;
+}
+
+.mention-link:hover {
+  background-color: rgba(0, 163, 173, 0.22);
+  border-color: rgba(0, 163, 173, 0.45);
+  color: #33C5CE;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 163, 173, 0.2);
+}
+
+.light .mention-link {
+  color: #007A82;
+  background-color: rgba(0, 163, 173, 0.1);
+  border-color: rgba(0, 163, 173, 0.25);
+}
+
+.light .mention-link:hover {
+  background-color: rgba(0, 163, 173, 0.2);
+  color: #005F65;
+}
+
+/* Fix dragging target interference without blocking drop containers */
+.block-dragging-active [contenteditable] {
+  user-select: none;
+  pointer-events: none;
+}
+.block-dragging-active input,
+.block-dragging-active textarea,
+.block-dragging-active button,
+.block-dragging-active iframe,
+.block-dragging-active a {
+  pointer-events: none;
+}
