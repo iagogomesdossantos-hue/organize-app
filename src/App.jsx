@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { initializeApp } from 'firebase/app';
 import { 
   getFirestore, collection, doc, setDoc, onSnapshot, 
-  addDoc, deleteDoc, updateDoc, query, orderBy, serverTimestamp, where, getDocs 
+  addDoc, deleteDoc, updateDoc, query, orderBy, serverTimestamp, where, getDocs, getDoc 
 } from 'firebase/firestore';
 import { 
   getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile, signInWithCustomToken, signInAnonymously,
@@ -446,6 +446,51 @@ class ErrorBoundary extends React.Component {
     return this.props.children;
   }
 }
+
+// --- HELPERS: IMAGENS, TAMANHO E EDITOR ---
+// O Firestore aceita no máximo 1 MB por documento: imagens são reduzidas antes de salvar.
+const FIRESTORE_SAFE_SIZE = 900000;
+const estimateSize = (obj) => { try { return new Blob([JSON.stringify(obj)]).size; } catch { return 0; } };
+const readImageFile = (file, maxSide = 1600, quality = 0.82) => new Promise((resolve, reject) => {
+  if (!file) { reject(new Error('Sem arquivo')); return; }
+  const reader = new FileReader();
+  reader.onerror = () => reject(reader.error);
+  reader.onload = () => {
+    const src = reader.result;
+    if (file.type === 'image/gif' || file.type === 'image/svg+xml') { resolve(src); return; }
+    const img = new Image();
+    img.onerror = () => resolve(src);
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const out = canvas.toDataURL('image/jpeg', quality);
+      resolve(out.length < src.length ? out : src);
+    };
+    img.src = src;
+  };
+  reader.readAsDataURL(file);
+});
+// HTML do bloco editável que contém o nó (para salvar o bloco inteiro, não só um pedaço)
+const editableHtmlOf = (node) => {
+  const el = node?.nodeType === 1 ? node : node?.parentElement;
+  const editable = el?.closest?.('[contenteditable="true"]');
+  return editable ? editable.innerHTML : null;
+};
+const addCollaboratorToPage = async (page, name, email) => {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) { window.alert('Digite um e-mail válido.'); return false; }
+  if ((page.collaborators || []).some(c => (c.email || '').toLowerCase() === cleanEmail)) { window.alert('Essa pessoa já está no espaço.'); return false; }
+  const updated = [...(page.collaborators || []), { name: (name || '').trim() || cleanEmail.split('@')[0], email: cleanEmail, role: 'editor' }];
+  try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', page.id), { collaborators: updated }); return true; }
+  catch (e) { console.error('Erro ao convidar:', e); window.alert('Não foi possível convidar. Tente de novo.'); return false; }
+};
+const toLocalDateStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // --- GESTOR DE NOTIFICAÇÕES REAL-TIME ---
 const sendNotification = async ({ toEmail, title, message, pageId = null, taskId = null, type = 'general', fromUser = null }) => {
@@ -1081,11 +1126,7 @@ const EditableBlock = React.forwardRef(({ block, updateBlock, addBlock, removeBl
       input.onchange = (e) => {
         const f = e.target.files[0];
         if (f) {
-          const r = new FileReader();
-          r.onloadend = () => {
-            updateBlock(index, { type: 'image', content: r.result });
-          };
-          r.readAsDataURL(f);
+          readImageFile(f).then(src => updateBlock(index, { type: 'image', content: src })).catch(err => console.error('Erro ao ler imagem:', err));
         }
       };
       input.click();
@@ -1265,9 +1306,7 @@ const EditableBlock = React.forwardRef(({ block, updateBlock, addBlock, removeBl
       if (items[i].type.indexOf('image') !== -1) {
         e.preventDefault();
         const file = items[i].getAsFile();
-        const reader = new FileReader();
-        reader.onloadend = () => addBlock('image', reader.result, index + 1);
-        reader.readAsDataURL(file);
+        readImageFile(file).then(src => addBlock('image', src, index + 1)).catch(err => console.error('Erro ao colar imagem:', err));
         return;
       }
     }
@@ -1925,11 +1964,46 @@ const NotionEditor = ({ blocks, onChange, onAddComment, assignees = [], pageId }
     return () => document.removeEventListener('dragend', handler);
   }, []);
 
-  const handleTextSelect = (rect, selection, blockIndex) => { if (!selection.toString().trim()) { setToolbarPosition(null); return; } setToolbarPosition({ top: rect.top - 50, left: rect.left + (rect.width / 2) - 40 }); setCurrentSelection({ selection, blockIndex }); };
+  const handleTextSelect = (rect, selection, blockIndex) => { if (!selection.toString().trim()) { setToolbarPosition(null); return; } setToolbarPosition({ top: rect.top - 50, left: rect.left + (rect.width / 2) - 40 }); setCurrentSelection({ selection, blockIndex, text: selection.toString(), range: selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null }); };
+  const restoreSelection = () => { const sel = window.getSelection(); if (currentSelection?.range) { sel.removeAllRanges(); sel.addRange(currentSelection.range); } return sel; };
   
-  const executeHighlight = () => { if (!currentSelection) return; const commentId = crypto.randomUUID(); document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, '#fef08a'); const s = window.getSelection(); if (s.anchorNode.parentElement.tagName === 'SPAN' && s.anchorNode.parentElement.style.backgroundColor === 'rgb(254, 240, 138)') { s.anchorNode.parentElement.outerHTML = `<mark data-comment-id="${commentId}" class="bg-yellow-200 cursor-pointer hover:bg-yellow-300 transition-colors rounded px-0.5">${s.toString()}</mark>`; updateBlock(currentSelection.blockIndex, 'content', s.anchorNode.parentElement?.parentElement?.innerHTML || ''); } setToolbarPosition(null); onAddComment(commentId, currentSelection.selection.toString()); window.getSelection().removeAllRanges(); };
+  const executeHighlight = () => {
+    if (!currentSelection) return;
+    const sel = restoreSelection();
+    if (!sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    const text = range.toString();
+    if (!text.trim()) { setToolbarPosition(null); return; }
+    const commentId = crypto.randomUUID();
+    const mark = document.createElement('mark');
+    mark.setAttribute('data-comment-id', commentId);
+    mark.className = 'bg-yellow-200 cursor-pointer hover:bg-yellow-300 transition-colors rounded px-0.5';
+    try { mark.appendChild(range.extractContents()); range.insertNode(mark); } catch (err) { console.error('Erro ao destacar:', err); return; }
+    const html = editableHtmlOf(mark);
+    if (html !== null) updateBlock(currentSelection.blockIndex, 'content', html);
+    setToolbarPosition(null);
+    if (onAddComment) onAddComment(commentId, text);
+    window.getSelection().removeAllRanges();
+  };
   
-  const insertMention = (u) => { if (!currentSelection) return; const name = u.name || u.email.split('@')[0]; const sel = window.getSelection(); if(sel.rangeCount > 0) { document.execCommand('insertHTML', false, `<span class="text-[#00A3AD] font-semibold">@${name}</span> `); updateBlock(currentSelection.blockIndex, 'content', sel.anchorNode.parentElement?.innerHTML || ''); } setIsMentionMenuOpen(false); setToolbarPosition(null); window.getSelection().removeAllRanges(); };
+  const insertMention = (u) => {
+    if (!currentSelection) return;
+    const name = u.name || (u.email || '').split('@')[0];
+    const sel = restoreSelection();
+    if (sel.rangeCount > 0) {
+      const range = sel.getRangeAt(0);
+      range.collapse(false);
+      const span = document.createElement('span');
+      span.className = 'text-[#00A3AD] font-semibold';
+      span.textContent = `@${name}`;
+      const space = document.createTextNode('\u00a0');
+      range.insertNode(space);
+      range.insertNode(span);
+      const html = editableHtmlOf(span);
+      if (html !== null) updateBlock(currentSelection.blockIndex, 'content', html);
+    }
+    setIsMentionMenuOpen(false); setToolbarPosition(null); window.getSelection().removeAllRanges();
+  };
   
   const handleEditorDrop = (e) => { 
     if (dragState.isDragging && (draggedIndexRef.current !== null || dragState.dragIndex !== -1)) {
@@ -1945,15 +2019,15 @@ const NotionEditor = ({ blocks, onChange, onAddComment, assignees = [], pageId }
     e.preventDefault(); 
     const file = e.dataTransfer.files[0]; 
     if (file && file.type.startsWith('image/')) { 
-      const reader = new FileReader(); 
-      reader.onloadend = () => addBlock('image', reader.result); 
-      reader.readAsDataURL(file); 
+      readImageFile(file).then(src => addBlock('image', src)).catch(err => console.error('Erro ao soltar imagem:', err)); 
     } 
   };
 
   const suggestDeletion = () => {
     if(!currentSelection) return;
-    const range = currentSelection.selection.getRangeAt(0);
+    const sel = restoreSelection();
+    if (!sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
     const content = range.toString();
     if (content.length > 0) {
       const span = document.createElement('del');
@@ -1962,7 +2036,8 @@ const NotionEditor = ({ blocks, onChange, onAddComment, assignees = [], pageId }
       span.textContent = content;
       range.deleteContents();
       range.insertNode(span);
-      updateBlock(currentSelection.blockIndex, 'content', range.commonAncestorContainer.parentElement.innerHTML);
+      const html = editableHtmlOf(span);
+      if (html !== null) updateBlock(currentSelection.blockIndex, 'content', html);
     }
     setToolbarPosition(null);
   };
@@ -1979,20 +2054,21 @@ const NotionEditor = ({ blocks, onChange, onAddComment, assignees = [], pageId }
     <div ref={editorRef} className="min-h-[300px] pb-32 relative" onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }} onDrop={handleEditorDrop}>
       {/* Floating formatting toolbar */}
       {toolbarPosition && (
-        <div className="fixed z-[100] bg-[var(--bg-modal)] text-[var(--text-primary)] border border-[var(--border-primary)] rounded-lg shadow-xl flex items-center p-1 gap-0.5" 
+        <div onMouseDown={e => e.preventDefault()} className="fixed z-[100] bg-[var(--bg-modal)] text-[var(--text-primary)] border border-[var(--border-primary)] rounded-lg shadow-xl flex items-center p-1 gap-0.5" 
           style={{ top: toolbarPosition.top, left: toolbarPosition.left, animation: 'fadeInScale 150ms ease-out' }}>
           <button onClick={() => applyFormat('bold')} className="p-1.5 hover:bg-[var(--bg-hover)] rounded text-xs font-bold transition-colors w-7 h-7 flex items-center justify-center" title="Negrito (Ctrl+B)">B</button>
           <button onClick={() => applyFormat('italic')} className="p-1.5 hover:bg-[var(--bg-hover)] rounded text-xs italic transition-colors w-7 h-7 flex items-center justify-center" title="Itálico (Ctrl+I)">I</button>
           <button onClick={() => applyFormat('underline')} className="p-1.5 hover:bg-[var(--bg-hover)] rounded text-xs underline transition-colors w-7 h-7 flex items-center justify-center" title="Sublinhado (Ctrl+U)">U</button>
           <button onClick={() => applyFormat('strikethrough')} className="p-1.5 hover:bg-[var(--bg-hover)] rounded text-xs line-through transition-colors w-7 h-7 flex items-center justify-center" title="Tachado (Ctrl+Shift+S)">S</button>
           <div className="w-px h-5 bg-[var(--border-primary)] mx-0.5"></div>
-          <button onClick={executeHighlight} className="p-1.5 hover:bg-[var(--bg-hover)] rounded transition-colors" title="Comentar"><MessageSquare size={14}/></button>
+          {onAddComment && <button onClick={executeHighlight} className="p-1.5 hover:bg-[var(--bg-hover)] rounded transition-colors" title="Comentar"><MessageSquare size={14}/></button>}
           <button onClick={suggestDeletion} className="p-1.5 hover:bg-[var(--bg-hover)] rounded text-red-400 transition-colors" title="Sugerir Exclusão"><Eraser size={14}/></button>
           <div className="w-px h-5 bg-[var(--border-primary)] mx-0.5"></div>
           <div className="relative">
             <button onClick={() => setIsMentionMenuOpen(!isMentionMenuOpen)} className="p-1.5 hover:bg-[var(--bg-hover)] rounded transition-colors"><AtSign size={14}/></button>
             {isMentionMenuOpen && (
               <div className="absolute top-full mt-2 left-0 bg-[var(--bg-card)] shadow-lg rounded-lg w-40 py-1 border border-[var(--border-primary)] overflow-hidden">
+                {assignees.length === 0 && <div className="px-3 py-2 text-xs text-[var(--text-secondary)]">Ninguém para mencionar. Convide membros primeiro.</div>}
                 {assignees.map((u, i) => (
                   <button key={i} onClick={() => insertMention(u)} className="w-full text-left px-3 py-2 hover:bg-[var(--bg-hover)] text-xs truncate font-semibold text-[var(--text-primary)]">{u.name}</button>
                 ))}
@@ -2054,7 +2130,7 @@ const NotionEditor = ({ blocks, onChange, onAddComment, assignees = [], pageId }
           <button onClick={() => addBlock('divider')} className="p-2 hover:bg-[var(--bg-hover)] rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors" title="Divisor"><span className="text-xs font-bold">—</span></button>
           <button onClick={() => addBlock('form')} className="p-2 hover:bg-[var(--bg-hover)] rounded-full text-[var(--text-secondary)] hover:text-[#00A3AD] transition-colors" title="Formulário / Briefing"><FileQuestion size={17}/></button>
           <button onClick={() => addBlock('embed')} className="p-2 hover:bg-[var(--bg-hover)] rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors" title="Link/Embed"><LinkIcon size={17}/></button>
-          <label className="p-2 hover:bg-[var(--bg-hover)] rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors" title="Imagem"><ImageIcon size={17}/><input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files[0]; if(f) { const r = new FileReader(); r.onloadend = () => addBlock('image', r.result); r.readAsDataURL(f); } }}/></label>
+          <label className="p-2 hover:bg-[var(--bg-hover)] rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors" title="Imagem"><ImageIcon size={17}/><input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files[0]; if(f) { readImageFile(f).then(src => addBlock('image', src)).catch(err => console.error('Erro ao ler imagem:', err)); } e.target.value = ''; }}/></label>
         </div>
       </div>
     </div>
@@ -2622,7 +2698,7 @@ const CalendarBoard = ({ tasks, onEdit, onDrop }) => {
       const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       return tasks.filter(t => {
          const start = t.date;
-         const end = t.endDate || t.date;
+         const end = (t.endDate && t.endDate >= t.date) ? t.endDate : t.date;
          if (!start) return false;
          return dateStr >= start && dateStr <= end;
       }).sort(sortTasks); 
@@ -2661,7 +2737,7 @@ const CalendarBoard = ({ tasks, onEdit, onDrop }) => {
           const dateStr = `${prevMonthYear}-${String(prevMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           const dayTasks = tasks.filter(t => {
              const start = t.date;
-             const end = t.endDate || t.date;
+             const end = (t.endDate && t.endDate >= t.date) ? t.endDate : t.date;
              if (!start) return false;
              return dateStr >= start && dateStr <= end;
           }).sort(sortTasks);
@@ -2691,7 +2767,7 @@ const CalendarBoard = ({ tasks, onEdit, onDrop }) => {
           const d = i + 1;
           const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           const dayTasks = getDayTasks(d);
-          const isToday = new Date().toISOString().split('T')[0] === dateStr;
+          const _now = new Date(); const isToday = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}` === dateStr;
           return (
             <div key={d} className={`bg-[var(--bg-card)] p-1.5 min-h-[140px] hover:bg-[var(--bg-hover)] transition-colors border border-transparent hover:border-[var(--border-primary)] group/cell relative flex flex-col h-full ${isToday ? 'bg-[#00A3AD]/10 border-[#00A3AD]/30' : ''}`} onDragOver={e => e.preventDefault()} onDrop={e => handleCellDrop(e, dateStr)} onClick={() => onEdit(null, { date: dateStr, endDate: dateStr })} >
               <div className="flex justify-between items-center mb-2 px-1"><span className={`text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-[#00A3AD] text-white shadow-[0_0_10px_rgba(0,163,173,0.3)]' : 'text-slate-400'}`}>{d}</span><button onClick={(e) => { e.stopPropagation(); onEdit(null, { date: dateStr, endDate: dateStr }); }} className="opacity-0 group-hover/cell:opacity-100 text-slate-400 hover:text-[#00A3AD] transition-opacity p-1"><Plus size={14}/></button></div>
@@ -2699,7 +2775,7 @@ const CalendarBoard = ({ tasks, onEdit, onDrop }) => {
                 {dayTasks.map(t => {
                   const statusBorderColor = {'ideas': 'border-l-yellow-400', 'backlog': 'border-l-gray-400', 'production': 'border-l-blue-400', 'review': 'border-l-indigo-400', 'approve_copy': 'border-l-orange-400', 'approve_art': 'border-l-pink-400', 'approved': 'border-l-teal-400', 'posted': 'border-l-green-500'}[t.status] || 'border-l-gray-200';
                   const statusColorClass = { 'ideas': 'status-badge-ideas', 'backlog': 'status-badge-backlog', 'production': 'status-badge-production', 'review': 'status-badge-review', 'approve_copy': 'status-badge-approve_copy', 'approve_art': 'status-badge-approve_art', 'approved': 'status-badge-approved', 'posted': 'status-badge-posted' }[t.status] || '';
-                  const isRange = t.endDate && t.endDate !== t.date;
+                  const isRange = t.endDate && t.endDate > t.date;
                   const isStart = t.date === dateStr;
                   
                   let rangeStyleClass = '';
@@ -2743,7 +2819,7 @@ const CalendarBoard = ({ tasks, onEdit, onDrop }) => {
           const dateStr = `${nextMonthYear}-${String(nextMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           const dayTasks = tasks.filter(t => {
              const start = t.date;
-             const end = t.endDate || t.date;
+             const end = (t.endDate && t.endDate >= t.date) ? t.endDate : t.date;
              if (!start) return false;
              return dateStr >= start && dateStr <= end;
           }).sort(sortTasks);
@@ -3485,11 +3561,17 @@ const RoutineModal = ({ task, onClose, pageId, pageType, suggestedAssignees = []
     } else {
       payload.dayOfWeek = day;
     }
-    if (task?.id) { 
-      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', pageId, 'tasks', task.id), payload); 
-    } else { 
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'pages', pageId, 'tasks'), { ...payload, createdAt: serverTimestamp() }); 
-    } 
+    try {
+      if (task?.id) { 
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', pageId, 'tasks', task.id), payload); 
+      } else { 
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'pages', pageId, 'tasks'), { ...payload, createdAt: serverTimestamp() }); 
+      } 
+    } catch (err) {
+      console.error("Erro ao salvar tarefa da rotina:", err);
+      window.alert("Não foi possível salvar a tarefa. Verifique a conexão e tente de novo.");
+      return;
+    }
     onClose(); 
   };
 
@@ -3645,6 +3727,12 @@ const TaskModal = ({ task, onClose, user, page, pageId }) => {
   
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editCommentText, setEditCommentText] = useState('');
+  const [saveState, setSaveState] = useState('idle'); // idle | saving | error | toobig | notitle
+  const initialDataRef = useRef(JSON.stringify(data));
+  const isDirty = () => JSON.stringify(data) !== initialDataRef.current;
+
+  const setStartDate = (val) => setData(prev => ({ ...prev, date: val, endDate: (!prev.endDate || (val && prev.endDate < val)) ? val : prev.endDate }));
+  const setEndDate = (val) => setData(prev => ({ ...prev, endDate: (val && prev.date && val < prev.date) ? prev.date : val }));
 
   useEffect(() => { if (!task.id) return; const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'pages', pageId, 'tasks', task.id, 'comments'), orderBy('createdAt', 'desc')); return onSnapshot(q, s => setExistingComments(s.docs.map(d => ({ id: d.id, ...d.data() })))); }, [pageId, task.id]);
   useEffect(() => { const handleOpenComment = (e) => { const comment = existingComments.find(c => c.highlightId === e.detail); if (comment) setViewingComment(comment); else setIsCommentBoxOpen(true); }; window.addEventListener('openComment', handleOpenComment); return () => window.removeEventListener('openComment', handleOpenComment); }, [existingComments]);
@@ -3658,7 +3746,8 @@ const TaskModal = ({ task, onClose, user, page, pageId }) => {
   const captureSelection = (source) => { const text = window.getSelection().toString(); if (text) setSelectedContext({ text, source }); };
   
   const handleSaveTask = async () => { 
-      if (!data.title.trim()) return; 
+      if (saveState === 'saving') return;
+      if (!data.title.trim()) { setSaveState('notitle'); return; } 
       const payload = { 
           title: data.title, 
           status: data.status, 
@@ -3671,9 +3760,12 @@ const TaskModal = ({ task, onClose, user, page, pageId }) => {
           icon: data.icon, 
           updatedAt: serverTimestamp() 
       }; 
+      if (estimateSize(payload) > FIRESTORE_SAFE_SIZE) { setSaveState('toobig'); return; }
+      setSaveState('saving');
       
       let targetTaskId = task.id;
 
+      try {
       if (task.id) { 
           await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'pages', pageId, 'tasks', task.id, 'history'), {
               ...payload,
@@ -3685,6 +3777,12 @@ const TaskModal = ({ task, onClose, user, page, pageId }) => {
           const docRef = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'pages', pageId || page.id, 'tasks'), { ...payload, createdAt: serverTimestamp() }); 
           targetTaskId = docRef.id;
       }
+      } catch (err) {
+          console.error("Erro ao salvar tarefa:", err);
+          setSaveState('error');
+          return;
+      }
+      initialDataRef.current = JSON.stringify(data);
 
       const senderName = user.displayName || user.email.split('@')[0];
 
@@ -3785,11 +3883,22 @@ const TaskModal = ({ task, onClose, user, page, pageId }) => {
       }
   };
 
+  // Fechar pelo X, Esc ou clicando fora: não perde o que foi editado
+  const handleClose = async () => {
+      if (!isDirty()) { onClose(); return; }
+      if (!data.title.trim()) {
+          if (window.confirm("Este item está sem título e não pode ser salvo. Descartar as alterações?")) onClose();
+          else setSaveState('notitle');
+          return;
+      }
+      await handleSaveTask();
+  };
+
   const emojis = ['👍', '👀', '✅', '🔥', '❤️', '🚀', '⚠️', '📝', '✨', '🎉', '🐛', '📅', '💡', '🎨', '📷', '🎥', '💻', '📈', '💰', '🔴', '🟡', '🟢'];
   const currentReplies = viewingComment ? existingComments.filter(c => c.parentId === viewingComment.id).sort((a,b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0)) : [];
 
   return (
-    <Modal isOpen={true} onClose={onClose} title="" size="lg">
+    <Modal isOpen={true} onClose={handleClose} title="" size="lg">
       <div className="max-w-6xl mx-auto px-8 pb-24 pt-8 relative">
         <div className="flex space-x-6 border-b border-[var(--border-primary)] mb-8">
             <button onClick={() => setActiveTab('content')} className={`pb-3 text-sm font-semibold transition-all ${activeTab === 'content' ? 'border-b-2 border-[#00A3AD] text-[#00A3AD]' : 'text-slate-400 hover:text-[var(--text-primary)]'}`}>Conteúdo</button>
@@ -3809,16 +3918,16 @@ const TaskModal = ({ task, onClose, user, page, pageId }) => {
                         <PropertyRow icon={User} label="Responsável"><select className="bg-transparent hover:bg-[var(--bg-hover)] rounded-lg px-3 py-1.5 outline-none cursor-pointer w-full text-sm font-semibold text-[var(--text-primary)] transition-colors" value={data.assignee} onChange={e => setData({...data, assignee: e.target.value})}><option value="" className="bg-[var(--bg-card)] text-[var(--text-primary)]">Sem responsável</option>{assignees.map((p, i) => <option key={i} value={p.email} className="bg-[var(--bg-card)] text-[var(--text-primary)]">{p.name}</option>)}</select></PropertyRow>
                         <PropertyRow icon={Calendar} label="Período">
                              <div className="flex flex-wrap items-center gap-1.5 w-full">
-                                <input type="date" className="bg-transparent hover:bg-[var(--bg-hover)] rounded border border-[var(--border-input)] px-2 py-1 outline-none cursor-pointer text-xs font-semibold text-[var(--text-primary)] transition-colors w-[115px] focus:border-[#46B594] focus:ring-1 focus:ring-[#46B594]" value={data.date || ''} onChange={e => setData({...data, date: e.target.value})} title="Data Início"/>
+                                <input type="date" className="bg-transparent hover:bg-[var(--bg-hover)] rounded border border-[var(--border-input)] px-2 py-1 outline-none cursor-pointer text-xs font-semibold text-[var(--text-primary)] transition-colors w-[115px] focus:border-[#46B594] focus:ring-1 focus:ring-[#46B594]" value={data.date || ''} onChange={e => setStartDate(e.target.value)} title="Data Início"/>
                                 <span className="text-slate-400 text-[10px] font-bold tracking-wider px-1">ATÉ</span>
-                                <input type="date" className="bg-transparent hover:bg-[var(--bg-hover)] rounded border border-[var(--border-input)] px-2 py-1 outline-none cursor-pointer text-xs font-semibold text-[var(--text-primary)] transition-colors w-[115px] focus:border-[#46B594] focus:ring-1 focus:ring-[#46B594]" value={data.endDate || ''} onChange={e => setData({...data, endDate: e.target.value})} title="Data Fim"/>
+                                <input type="date" className="bg-transparent hover:bg-[var(--bg-hover)] rounded border border-[var(--border-input)] px-2 py-1 outline-none cursor-pointer text-xs font-semibold text-[var(--text-primary)] transition-colors w-[115px] focus:border-[#46B594] focus:ring-1 focus:ring-[#46B594]" value={data.endDate || ''} min={data.date || undefined} onChange={e => setEndDate(e.target.value)} title="Data Fim"/>
                              </div>
                         </PropertyRow>
                     </div>
                 </div>
                 <hr className="border-[var(--border-primary)] mb-10"/>
                 {task.id && <CommentsSection pageId={pageId} taskId={task.id} user={user} selectedContext={selectedContext} onClearContext={() => setSelectedContext(null)} assignees={assignees} />}
-                <NotionEditor blocks={data.content} assignees={assignees} onChange={(newBlocks) => setData({...data, content: newBlocks})} onAddComment={(id, text) => { }} pageId={pageId} />
+                <NotionEditor blocks={data.content} assignees={assignees} onChange={(newBlocks) => setData(prev => ({...prev, content: newBlocks}))} onAddComment={task.id ? (id, text) => setSelectedContext({ text, source: 'Roteiro', highlightId: id }) : undefined} pageId={pageId} />
                 <div className="mt-12 pt-8 border-t border-[var(--border-primary)]"><div className="flex justify-between items-center mb-4"><div className="flex items-center gap-3 text-slate-400 text-xs font-semibold tracking-widest"><Type size={16}/> Legenda (Instagram/TikTok)</div><button onClick={() => captureSelection('Legenda')} className="text-xs font-semibold text-[#00A3AD] bg-[#00A3AD]/10 px-3 py-1.5 rounded-lg hover:bg-[#00A3AD] hover:text-white transition-all">Comentar Legenda</button></div><MentionInput className="w-full p-6 text-sm resize-y text-[var(--text-primary)] leading-relaxed bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-xl" placeholder="Escreva a legenda do post aqui... (@ para mencionar)" rows={6} value={data.caption || ''} onChange={val => setData({...data, caption: val})} assignees={assignees} /></div>
             </>
         ) : (
@@ -3842,10 +3951,15 @@ const TaskModal = ({ task, onClose, user, page, pageId }) => {
         )}
 
         <div className="fixed bottom-0 left-0 right-0 bg-[var(--bg-sidebar)]/90 backdrop-blur-md border-t border-[var(--border-primary)] p-6 flex justify-between items-center z-40 md:pl-[30%] lg:pl-[35%]">
-            <div className="text-xs font-semibold text-slate-400 flex items-center gap-2"><CheckSquare size={14}/> Rascunho (Salvar para confirmar)</div>
+            <div className={`text-xs font-semibold flex items-center gap-2 ${saveState === 'error' || saveState === 'toobig' || saveState === 'notitle' ? 'text-rose-400' : 'text-slate-400'}`}><CheckSquare size={14}/> {{
+                saving: 'Salvando...',
+                error: 'Não foi possível salvar. Verifique a conexão e tente de novo.',
+                toobig: 'O item ficou grande demais (limite de 1 MB). Remova ou reduza alguma imagem.',
+                notitle: 'Dê um título ao item para salvar.',
+            }[saveState] || 'As alterações são salvas ao clicar em Salvar ou ao fechar.'}</div>
             <div className="flex gap-4 mr-8">
                 {task.id && <Button variant="danger" onClick={async () => { if(window.confirm("Excluir?")) { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', pageId, 'tasks', task.id)); onClose(); } }}>Excluir</Button>}
-                <Button onClick={handleSaveTask}>Salvar & Fechar</Button>
+                <Button onClick={handleSaveTask} disabled={saveState === 'saving'}>{saveState === 'saving' ? 'Salvando...' : 'Salvar & Fechar'}</Button>
             </div>
         </div>
       </div>
@@ -3952,6 +4066,18 @@ const ContentDocumentView = ({ page, user, onEditPage }) => {
     setSyncStatus('saving');
   }, []);
 
+  // Guarda o estado mais recente para salvar ao sair da página antes do salvamento automático
+  const pendingRef = useRef(null);
+  useEffect(() => {
+    return () => {
+      const pending = pendingRef.current;
+      if (pending) {
+        updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', pending.pageId), { title: pending.title, content: pending.blocks, updatedAt: serverTimestamp() })
+          .catch(e => console.error("Erro ao salvar documento ao sair:", e));
+      }
+    };
+  }, []);
+
   useEffect(() => {
     const currentBlocksStr = JSON.stringify(blocks);
     const hasContentChanged = currentBlocksStr !== lastSavedContentRef.current;
@@ -3961,12 +4087,17 @@ const ContentDocumentView = ({ page, user, onEditPage }) => {
       return;
     }
 
+    if (page.id !== currentPageIdRef.current) return;
+    if (estimateSize({ title, content: blocks }) > FIRESTORE_SAFE_SIZE) { pendingRef.current = null; setSyncStatus('toobig'); return; }
+
     setSyncStatus('saving');
     isTypingRef.current = true;
+    pendingRef.current = { pageId: page.id, title, blocks };
 
     if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
 
     typingTimerRef.current = setTimeout(async () => {
+      pendingRef.current = null;
       try {
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', page.id), {
           title,
@@ -3989,17 +4120,11 @@ const ContentDocumentView = ({ page, user, onEditPage }) => {
     };
   }, [blocks, title, page.id]);
 
-  const inviteUser = async (u) => {
-    const updated = [...(page.collaborators || []), { name: u.name, email: u.email, role: 'editor' }];
-    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', page.id), { collaborators: updated });
-  };
+  const inviteUser = async (u) => { await addCollaboratorToPage(page, u.name, u.email); };
 
   const handleManualInvite = async () => {
-    if (!inviteEmail) return;
-    const updated = [...(page.collaborators || []), { name: inviteName || inviteEmail.split('@')[0], email: inviteEmail, role: 'editor' }];
-    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', page.id), { collaborators: updated });
-    setInviteEmail('');
-    setInviteName('');
+    const ok = await addCollaboratorToPage(page, inviteName, inviteEmail);
+    if (ok) { setInviteEmail(''); setInviteName(''); }
   };
 
   return (
@@ -4066,6 +4191,8 @@ const ContentDocumentView = ({ page, user, onEditPage }) => {
               </>
             ) : syncStatus === 'error' ? (
               <span className="text-rose-400">Erro ao salvar</span>
+            ) : syncStatus === 'toobig' ? (
+              <span className="text-rose-400">Documento grande demais (limite 1 MB): reduza imagens</span>
             ) : (
               <span>Todas as alterações salvas ☁️</span>
             )}
@@ -4087,7 +4214,6 @@ const ContentDocumentView = ({ page, user, onEditPage }) => {
               blocks={blocks} 
               onChange={handleBlocksChange} 
               assignees={page.collaborators || []} 
-              onAddComment={() => {}} 
               pageId={page.id}
             />
           </div>
@@ -5828,8 +5954,8 @@ const WorkspaceView = ({ page, user, pendingTaskToOpen, onClearPendingTask, onEd
       const localTasks = JSON.parse(localStorage.getItem(`local_tasks_${page.id}`) || '[]');
       setTasks(localTasks);
     }); 
-  }, [page]);
-  useEffect(() => { if(page) setViewMode(page.type === 'routine' ? 'routine' : page.type === 'daily_routine' ? 'daily_routine' : 'kanban'); }, [page]);
+  }, [page?.id]);
+  useEffect(() => { if(page) setViewMode(page.type === 'routine' ? 'routine' : page.type === 'daily_routine' ? 'daily_routine' : 'kanban'); }, [page?.id, page?.type]);
   useEffect(() => { if (isShareModalOpen) { getDocs(query(collection(db, 'artifacts', appId, 'public', 'data', 'users'))).then(s => setRegisteredUsers(s.docs.map(d => d.data()))); } }, [isShareModalOpen]);
   
   useEffect(() => {
@@ -5894,8 +6020,9 @@ const WorkspaceView = ({ page, user, pendingTaskToOpen, onClearPendingTask, onEd
       }
     }
   };
-  const inviteUser = async (u) => { const updated = [...(page.collaborators || []), { name: u.name, email: u.email, role: 'editor' }]; await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', page.id), { collaborators: updated }); };
-  const handleManualInvite = async () => { if (!inviteEmail) return; const updated = [...(page.collaborators || []), { name: inviteName || inviteEmail.split('@')[0], email: inviteEmail, role: 'editor' }]; await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pages', page.id), { collaborators: updated }); setInviteEmail(''); setInviteName(''); };
+  const [userSearch, setUserSearch] = useState('');
+  const inviteUser = async (u) => { await addCollaboratorToPage(page, u.name, u.email); };
+  const handleManualInvite = async () => { const ok = await addCollaboratorToPage(page, inviteName, inviteEmail); if (ok) { setInviteEmail(''); setInviteName(''); } };
   const openTask = (task, defaults = {}) => { setEditingTask(task || { ...defaults }); if(page.type === 'routine' || page.type === 'daily_routine') { setIsRoutineModalOpen(true); } else { setIsRoutineModalOpen(false); } };
 
   if (!page) return null;
@@ -5982,11 +6109,12 @@ const WorkspaceView = ({ page, user, pendingTaskToOpen, onClearPendingTask, onEd
 
            <div className="relative">
                <Search className="absolute left-4 top-3.5 text-gray-400" size={18} />
-               <input className="clean-input w-full pl-12 p-3 text-sm font-medium" placeholder="Buscar usuários para convidar..." />
+               <input className="clean-input w-full pl-12 p-3 text-sm font-medium" placeholder="Buscar usuários para convidar..." value={userSearch} onChange={e => setUserSearch(e.target.value)} />
            </div>
            <div className="max-h-56 overflow-y-auto bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-lg p-3 custom-scrollbar">
               {registeredUsers
                 .filter(u => !page.collaborators?.some(c => c.email === u.email)) 
+                .filter(u => { const q = userSearch.trim().toLowerCase(); return !q || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q); })
                 .map(u => (
                 <div key={u.uid} className="flex justify-between items-center p-3 mb-2 bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-lg cursor-pointer hover:border-[#00A3AD] transition-all group">
                   <div className="flex items-center gap-3">
@@ -5996,7 +6124,7 @@ const WorkspaceView = ({ page, user, pendingTaskToOpen, onClearPendingTask, onEd
                   <button onClick={() => inviteUser(u)} className="clean-button p-2 rounded-lg text-[#00A3AD] hover:bg-[var(--bg-hover)]"><Plus size={18}/></button>
                 </div>
               ))}
-              {registeredUsers.filter(u => !page.collaborators?.some(c => c.email === u.email)).length === 0 && (
+              {registeredUsers.filter(u => !page.collaborators?.some(c => c.email === u.email)).filter(u => { const q = userSearch.trim().toLowerCase(); return !q || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q); }).length === 0 && (
                  <p className="text-center text-xs text-gray-400 py-6 font-medium">Nenhum usuário disponível para convidar.</p>
               )}
            </div>
@@ -6796,7 +6924,7 @@ export default function App() {
     if (!user) return; 
     
     // Notificações - Públicas
-    const qNotify = query(collection(db, 'artifacts', appId, 'public', 'data', 'notifications')); 
+    const qNotify = query(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), where('to', '==', user.email)); 
     const unsubNotify = onSnapshot(qNotify, (s) => { 
       const all = s.docs.map(d => ({id: d.id, ...d.data()})); 
       const my = all.filter(n => n.to === user.email).sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)); 
@@ -7075,7 +7203,7 @@ export default function App() {
         <button onClick={() => setIsMobileMenuOpen(true)} className="md:hidden absolute top-5 left-5 z-30 p-2.5 bg-[var(--bg-card)] rounded-md border border-[var(--border-primary)] text-[var(--text-primary)] shadow-sm"><Menu size={20} /></button>
         {activePage ? (
           <ErrorBoundary key={activePage.id}>
-            <WorkspaceView page={activePage} user={user} pendingTaskToOpen={pendingTaskToOpen} onClearPendingTask={() => setPendingTaskToOpen(null)} onEditPage={openEditPageModal} />
+            <WorkspaceView key={activePage.id} page={activePage} user={user} pendingTaskToOpen={pendingTaskToOpen} onClearPendingTask={() => setPendingTaskToOpen(null)} onEditPage={openEditPageModal} />
           </ErrorBoundary>
         ) : (
           <div className="h-full flex flex-col items-center justify-center opacity-40 gap-6 text-[var(--text-primary)]"><div className="scale-150 grayscale opacity-80"><HubLumesLogo/></div><p className="font-manrope font-semibold text-lg tracking-tight text-gray-400">Selecione um espaço para começar</p></div>
